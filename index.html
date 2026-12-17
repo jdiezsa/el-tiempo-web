@@ -119,10 +119,9 @@
 
         <p id="windAlert" class="wind-alert hidden" role="status"></p>
 
-        <div class="hero-main">
-          <div class="hero-temp-block">
-            <div id="currentWeatherIcon" class="hero-weather-icon" aria-hidden="true"></div>
-            <div>
+        <div class="hero-main hero-compact">
+          <div class="hero-row">
+            <div class="hero-left">
               <div class="temp-display">
                 <span id="currentTemp" class="temp-value">--</span>
                 <span id="currentTempUnit" class="temp-unit">°C</span>
@@ -131,14 +130,21 @@
                 <button type="button" class="temp-mode-btn active" data-temp-mode="real" aria-pressed="true">Real</button>
                 <button type="button" class="temp-mode-btn" data-temp-mode="feels" aria-pressed="false">Sensación</button>
               </div>
-              <p id="currentConditionText" class="condition-label">—</p>
+            </div>
+            <div class="hero-right">
+              <p class="condition-row">
+                <span id="currentWeatherIcon" class="hero-weather-icon" aria-hidden="true"></span>
+                <span id="currentConditionText" class="condition-label">—</span>
+              </p>
               <p class="hero-minmax-line">
-                Máx. <strong id="heroMaxTemp">--°</strong> &nbsp;·&nbsp; Mín. <strong id="heroMinTemp">--°</strong>
+                Máx. <strong id="heroMaxTemp">--°</strong> · Mín. <strong id="heroMinTemp">--°</strong>
               </p>
               <p id="heroStats" class="hero-stats"></p>
-              <p id="yesterdayCompareLine" class="yesterday-line hidden"></p>
-              <p id="rainSoonLine" class="rain-soon hidden"></p>
             </div>
+          </div>
+          <div class="hero-notes">
+            <p id="yesterdayCompareLine" class="yesterday-line hidden"></p>
+            <p id="rainSoonLine" class="rain-soon hidden"></p>
           </div>
         </div>
         <div class="cat-track" id="catTrack">

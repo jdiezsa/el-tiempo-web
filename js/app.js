@@ -590,7 +590,7 @@
     el.currentLocationMeta.textContent = formatCityMeta(state.currentCity);
     el.currentDateTime.textContent = formatLocalDateTime(current.time);
 
-    el.currentWeatherIcon.innerHTML = codes.getWeatherIconSvg(current.weather_code, isDay, 88);
+    el.currentWeatherIcon.innerHTML = codes.getWeatherIconSvg(current.weather_code, isDay, 30);
     const shownTemp = state.showFeels ? current.apparent_temperature ?? current.temperature_2m : current.temperature_2m;
     el.currentTemp.textContent = service.formatTemp(shownTemp, state.unit, false);
     document.querySelectorAll(".temp-mode-btn").forEach((b) => {
@@ -637,9 +637,9 @@
     if (el.heroStats) {
       const hum = Math.round(current.relative_humidity_2m ?? 0);
       const dir = service.compassDirection(current.wind_direction_10m ?? 0);
-      el.heroStats.innerHTML = `💧 Humedad ${hum}% · 🌬️ ${escapeHtml(dir)} ${escapeHtml(
+      el.heroStats.innerHTML = `<span>💧 Humedad ${hum}%</span><span>🌬️ ${escapeHtml(dir)} ${escapeHtml(
         service.formatWind(current.wind_speed_10m, state.unit)
-      )} <span class="aqi-chip">Aire ${aqiVal} · ${escapeHtml(aqiInfo.label)}</span>`;
+      )}</span><span class="aqi-chip">Aire ${aqiVal} · ${escapeHtml(aqiInfo.label)}</span>`;
     }
     el.aqiValue.textContent = `${aqiVal} ICA`;
     el.aqiBadge.textContent = aqiInfo.label;
@@ -833,7 +833,6 @@
               <stop offset="100%" stop-color="${metricMeta.areaBottom}" stop-opacity="0"/>
             </linearGradient>
           </defs>
-          <rect x="0" y="0" width="${colW}" height="${chartH}" fill="rgba(255,255,255,0.12)" />
           ${separators}
           <path d="${areaPath}" fill="url(#hourlyAreaGrad)" />
           <path d="${linePath}" fill="none" stroke="${metricMeta.color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />

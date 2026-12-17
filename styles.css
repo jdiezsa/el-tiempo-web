@@ -1705,3 +1705,25 @@ html { scroll-behavior: smooth; }
 .hcol-sub { font-size: 0.72rem; font-weight: 600; color: #7dd3fc; white-space: nowrap; }
 .hcol-feels { font-size: 0.66rem; color: var(--text-muted); white-space: nowrap; }
 .hourly-line { display: block; overflow: visible; }
+
+/* Cabecera compacta: temperatura a la izquierda, datos a la derecha */
+.hero-main.hero-compact { display: block; margin-top: 10px; }
+.hero-row { display: flex; align-items: center; gap: 16px; }
+.hero-left { flex: none; }
+.hero-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.hero-compact .temp-value { font-size: clamp(4rem, 17vw, 5.4rem); }
+.condition-row { display: flex; align-items: center; gap: 6px; margin: 0; }
+.hero-compact .hero-weather-icon { width: 32px; height: 32px; flex: none; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.25)); }
+.hero-compact .condition-label { margin: 0; font-size: 1.02rem; line-height: 1.2; }
+.hero-compact .hero-minmax-line { font-size: 0.86rem; }
+.hero-compact .hero-stats { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin: 2px 0 0; font-size: 0.8rem; }
+.hero-compact .aqi-chip { margin-left: 0; }
+.hero-notes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; }
+.hero-notes .yesterday-line { margin: 0; }
+.hero-notes .rain-soon { margin: 0; }
+
+/* Por horas: pestañas sin recuadros y sin caja en «Ahora» */
+.hourly-open .segmented-control { background: none; border: 0; padding: 0; gap: 2px; }
+.hourly-open .seg-btn { border-radius: 0; padding: 6px 10px; border-bottom: 2px solid transparent; }
+.hourly-open .seg-btn.active { background: none; color: #fff; font-weight: 800; border-bottom-color: #fff; }
+.hourly-open .hcol.now { background: none; }

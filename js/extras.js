@@ -801,135 +801,6 @@
       : "Apagado.";
   }
 
-  /* ---------- 7. Radar de lluvia (RainViewer) ---------- */
-  const RADAR_Z = 7; // zoom máximo que permite RainViewer
-  const radar = { frames: [], host: "", idx: 0, playing: true, timer: null, loadedAt: 0, layers: [], center: null, visible: false };
-
-  function lonLatToPx(lat, lon, z) {
-    const size = 256 * 2 ** z;
-    const sin = Math.sin((lat * Math.PI) / 180);
-    return {
-      x: ((lon + 180) / 360) * size,
-      y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size,
-    };
-  }
-
-  function tileGrid(lat, lon) {
-    const W = el.radarBox.clientWidth || 360;
-    const H = el.radarBox.clientHeight || 280;
-    const c = lonLatToPx(lat, lon, RADAR_Z);
-    const left = c.x - W / 2;
-    const top = c.y - H / 2;
-    const n = 2 ** RADAR_Z;
-    const tiles = [];
-    for (let ty = Math.floor(top / 256); ty <= Math.floor((top + H) / 256); ty++) {
-      if (ty < 0 || ty >= n) continue;
-      for (let tx = Math.floor(left / 256); tx <= Math.floor((left + W) / 256); tx++) {
-        tiles.push({ x: ((tx % n) + n) % n, y: ty, left: Math.round(tx * 256 - left), top: Math.round(ty * 256 - top) });
-      }
-    }
-    return tiles;
-  }
-
-  function layerHtml(tiles, urlFor, cls) {
-    return `<div class="radar-layer ${cls}">${tiles
-      .map((t) => `<img alt="" loading="lazy" decoding="async" src="${urlFor(t)}" style="left:${t.left}px;top:${t.top}px" />`)
-      .join("")}</div>`;
-  }
-
-  function showRadarFrame(i) {
-    if (!radar.frames.length) return;
-    radar.idx = (i + radar.frames.length) % radar.frames.length;
-    radar.layers.forEach((l, k) => l.classList.toggle("on", k === radar.idx));
-    el.radarSlider.value = String(radar.idx);
-    const f = radar.frames[radar.idx];
-    const d = new Date(f.time * 1000);
-    const ago = Math.round((Date.now() - d.getTime()) / 60000);
-    el.radarTime.textContent = `${d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}${radar.idx === radar.frames.length - 1 ? ` · hace ${ago} min` : ""}`;
-  }
-
-  function radarLoop() {
-    clearTimeout(radar.timer);
-    if (!radar.playing || !radar.frames.length || document.hidden) return;
-    const last = radar.idx === radar.frames.length - 1;
-    radar.timer = setTimeout(() => {
-      showRadarFrame(radar.idx + 1);
-      radarLoop();
-    }, last ? 1800 : 550);
-  }
-
-  async function renderRadar(force) {
-    const st = ctx.getState();
-    if (!el.radarBox || !st.currentCity) return;
-    const c = st.currentCity;
-    const centerKey = `${c.latitude},${c.longitude},${el.radarBox.clientWidth}`;
-    const stale = Date.now() - radar.loadedAt > 10 * 60 * 1000;
-    if (!force && !stale && radar.center === centerKey) return;
-    if (!radar.visible && !force) return;
-    radar.center = centerKey;
-    const tiles = tileGrid(c.latitude, c.longitude);
-    const base = layerHtml(tiles, (t) => `https://${"abcd"[(t.x + t.y) % 4]}.basemaps.cartocdn.com/dark_all/${RADAR_Z}/${t.x}/${t.y}.png`, "radar-base");
-    el.radarMsg.classList.add("hidden");
-    try {
-      const res = await fetch("https://api.rainviewer.com/public/weather-maps.json");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      radar.host = data.host;
-      radar.frames = (data.radar && data.radar.past) || [];
-      radar.loadedAt = Date.now();
-      const layers = radar.frames.map((f) =>
-        layerHtml(tiles, (t) => `${radar.host}${f.path}/256/${RADAR_Z}/${t.x}/${t.y}/2/1_1.png`, "radar-rain")
-      );
-      el.radarTiles.innerHTML = base + layers.join("");
-      radar.layers = Array.from(el.radarTiles.querySelectorAll(".radar-rain"));
-      el.radarSlider.max = String(Math.max(0, radar.frames.length - 1));
-      showRadarFrame(radar.frames.length - 1);
-      radarLoop();
-    } catch (_e) {
-      el.radarTiles.innerHTML = base;
-      radar.frames = [];
-      radar.layers = [];
-      el.radarMsg.textContent = "No he podido cargar el radar. Prueba en un rato.";
-      el.radarMsg.classList.remove("hidden");
-      el.radarTime.textContent = "--:--";
-    }
-  }
-
-  function setupRadar() {
-    if (!el.radarBox) return;
-    el.radarPlayBtn.addEventListener("click", () => {
-      radar.playing = !radar.playing;
-      el.radarPlayBtn.textContent = radar.playing ? "⏸" : "▶";
-      el.radarPlayBtn.setAttribute("aria-pressed", String(radar.playing));
-      radarLoop();
-    });
-    el.radarSlider.addEventListener("input", () => {
-      radar.playing = false;
-      el.radarPlayBtn.textContent = "▶";
-      el.radarPlayBtn.setAttribute("aria-pressed", "false");
-      clearTimeout(radar.timer);
-      showRadarFrame(Number(el.radarSlider.value));
-    });
-    // Solo descarga el radar cuando la sección se ve en pantalla
-    if ("IntersectionObserver" in global) {
-      new IntersectionObserver((entries) => {
-        radar.visible = entries.some((e) => e.isIntersecting);
-        if (radar.visible) {
-          renderRadar(false);
-          radarLoop();
-        } else clearTimeout(radar.timer);
-      }, { rootMargin: "200px" }).observe(el.radarBox);
-    } else {
-      radar.visible = true;
-    }
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && radar.visible) {
-        renderRadar(false);
-        radarLoop();
-      }
-    });
-  }
-
   /* ---------- Arranque ---------- */
   function init(context) {
     ctx = context;
@@ -939,8 +810,6 @@
       ["diaryTable", "diaryTable"], ["diarySubtitle", "diarySubtitle"], ["diaryYearAgo", "diaryYearAgo"], ["diaryExportBtn", "diaryExportBtn"],
       ["notifyToggle", "dailyNotifyToggle"], ["notifyTime", "dailyNotifyTime"], ["notifyNote", "dailyNotifyNote"],
       ["rainHourBars", "rainHourBars"], ["rainHourSummary", "rainHourSummary"],
-      ["radarBox", "radarBox"], ["radarTiles", "radarTiles"], ["radarMsg", "radarMsg"],
-      ["radarPlayBtn", "radarPlayBtn"], ["radarSlider", "radarSlider"], ["radarTime", "radarTime"],
       ["rainAlertToggle", "rainAlertToggle"], ["rainAlertNote", "rainAlertNote"],
       ["aemetKeyInput", "aemetKeyInput"], ["aemetKeySaveBtn", "aemetKeySaveBtn"], ["aemetNote", "aemetKeyNote"],
     ].forEach(([k, id]) => (el[k] = document.getElementById(id)));
@@ -959,7 +828,6 @@
     });
 
     el.rainAlertToggle?.addEventListener("change", onRainAlertChange);
-    setupRadar();
     renderNotifyNote();
     renderRainAlertNote();
     renderAemetNote();
@@ -979,7 +847,6 @@
     renderDiary();
     renderEscape(false);
     renderAemet();
-    renderRadar(false);
     if (st.demoMode) { rainSeries = null; renderRainHour(); }
     checkNotifyTime();
   }

@@ -49,6 +49,12 @@
       areaTop: "#FBBF24",
       areaBottom: "#38BDF8",
     },
+    feels: {
+      subtitle: "Sensación térmica (próximas 48 h)",
+      color: "#F472B6",
+      areaTop: "#F472B6",
+      areaBottom: "#38BDF8",
+    },
     rain: {
       subtitle: "Probabilidad de precipitación (próximas 48 h)",
       color: "#38BDF8",
@@ -683,6 +689,10 @@
     if (metric === "rain") {
       return { num: item.rainProb, display: `${Math.round(item.rainProb)}%` };
     }
+    if (metric === "feels") {
+      const v = service.convertTemp(item.feelsC ?? item.tempC, state.unit);
+      return { num: v, display: `${Math.round(v)}°` };
+    }
     if (metric === "wind") {
       const val = state.unit === "F" ? Math.round(item.windKmh * 0.621371) : Math.round(item.windKmh);
       return { num: val, display: state.unit === "F" ? `${val} mph` : `${val} km/h` };
@@ -736,7 +746,7 @@
     const chartH = 92;
     const readings = items.map((h) => getHourlyMetricReading(h, metric));
     const values = readings.map((r) => Number(r.num) || 0);
-    const minV = metric === "temp" ? Math.min(...values) : 0;
+    const minV = metric === "temp" || metric === "feels" ? Math.min(...values) : 0;
     const maxV = metric === "rain" || metric === "clouds" ? 100 : Math.max(minV + 2, ...values);
     const span = Math.max(1, maxV - minV);
     const cx = (i) => i * colW + colW / 2;
@@ -1054,8 +1064,16 @@
     const tabs = Array.from(document.querySelectorAll(".tabbar .tab"));
     if (!tabs.length || !("IntersectionObserver" in window)) return;
     const mark = (id) => tabs.forEach((t) => t.classList.toggle("active", t.dataset.tab === id));
+    let lockUntil = 0; // tras tocar una pestaña, se queda marcada mientras se desplaza
+    tabs.forEach((t) =>
+      t.addEventListener("click", () => {
+        mark(t.dataset.tab);
+        lockUntil = Date.now() + 1500;
+      })
+    );
     const obs = new IntersectionObserver(
       (entries) => {
+        if (Date.now() < lockUntil) return;
         entries.forEach((e) => {
           if (e.isIntersecting) mark(e.target.id);
         });

@@ -278,7 +278,7 @@
 
     const codeCycle = [mainCode, 1, 2, 61, 0, 3, 2];
 
-    for (let dIdx = 0; dIdx < 7; dIdx++) {
+    for (let dIdx = 0; dIdx < 16; dIdx++) {
       const dayDate = new Date(now.getTime() + dIdx * 86400 * 1000);
       const yyyy = dayDate.getFullYear();
       const mm = String(dayDate.getMonth() + 1).padStart(2, "0");
@@ -390,7 +390,7 @@
       ].join(","),
       timezone: "auto",
       past_days: "1",
-      forecast_days: "7",
+      forecast_days: "16",
     });
 
     const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
@@ -405,7 +405,7 @@
       if (data.daily) {
         Object.keys(data.daily).forEach((k) => {
           slicedDaily[k] = Array.isArray(data.daily[k])
-            ? data.daily[k].slice(todayIdx, todayIdx + 7)
+            ? data.daily[k].slice(todayIdx, todayIdx + 16)
             : data.daily[k];
         });
       }

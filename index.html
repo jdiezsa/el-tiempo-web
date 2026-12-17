@@ -123,39 +123,18 @@
                 Máx. <strong id="heroMaxTemp">--°</strong> &nbsp;·&nbsp; Mín. <strong id="heroMinTemp">--°</strong>
               </p>
               <p id="yesterdayCompareLine" class="yesterday-line hidden"></p>
-              <div class="cat-row">
-                <button type="button" id="weatherCat" class="weather-cat" aria-label="Gato del tiempo. Tócalo.">
-                  <span class="cat-bubble" aria-live="polite"></span>
-                </button>
-                <p id="rainSoonLine" class="rain-soon hidden"></p>
-              </div>
+              <p id="rainSoonLine" class="rain-soon hidden"></p>
             </div>
           </div>
         </div>
-      </section>
-
-      <!-- 2. Pronóstico por horas con SELECTOR INTERACTIVO (Temperatura / Lluvia / Viento / Nubes / UV) -->
-      <section class="hourly-section glass-panel" aria-labelledby="hourlyTitle">
-        <div class="section-header-row">
-          <div>
-            <h2 id="hourlyTitle" class="section-title">Pronóstico por horas</h2>
-            <p class="section-subtitle" id="hourlyMetricSubtitle">Evolución de temperatura (próximas 24 h)</p>
-          </div>
-
-          <div class="segmented-control" id="hourlyLayerSelector" role="tablist" aria-label="Capa del pronóstico por horas">
-            <button type="button" class="seg-btn active" data-hourly-metric="temp" role="tab" aria-selected="true">Temp</button>
-            <button type="button" class="seg-btn" data-hourly-metric="rain" role="tab" aria-selected="false">Lluvia</button>
-            <button type="button" class="seg-btn" data-hourly-metric="wind" role="tab" aria-selected="false">Viento</button>
-            <button type="button" class="seg-btn" data-hourly-metric="clouds" role="tab" aria-selected="false">Nubes</button>
-            <button type="button" class="seg-btn" data-hourly-metric="uv" role="tab" aria-selected="false">UV</button>
-          </div>
+        <div class="cat-track" id="catTrack">
+          <button type="button" id="weatherCat" class="weather-cat" aria-label="Gato del tiempo. Tócalo.">
+            <span class="cat-bubble" aria-live="polite"></span>
+          </button>
         </div>
-
-        <div class="hourly-chart-wrapper" id="hourlyChartContainer" aria-label="Gráfica meteorológica por horas"></div>
-
-        <div class="hourly-strip" id="hourlyStrip" role="list"></div>
       </section>
 
+      <!-- 2. Resumen, qué ponerte y favoritas -->
       <section class="current-hero hero-extra" aria-label="Resumen y favoritas">
           <div class="hero-right-col">
             <div class="smart-briefing" id="smartSummaryBox">
@@ -186,27 +165,39 @@
         </div>
       </section>
 
-      <!-- 3. Pronóstico 7 días -->
+      <!-- 3. Pronóstico por horas con SELECTOR INTERACTIVO (Temperatura / Lluvia / Viento / Nubes / UV) -->
+      <section class="hourly-section glass-panel" aria-labelledby="hourlyTitle">
+        <div class="section-header-row">
+          <div>
+            <h2 id="hourlyTitle" class="section-title">Pronóstico por horas</h2>
+            <p class="section-subtitle" id="hourlyMetricSubtitle">Evolución de temperatura (próximas 48 h)</p>
+          </div>
+
+          <div class="segmented-control" id="hourlyLayerSelector" role="tablist" aria-label="Capa del pronóstico por horas">
+            <button type="button" class="seg-btn active" data-hourly-metric="temp" role="tab" aria-selected="true">Temp</button>
+            <button type="button" class="seg-btn" data-hourly-metric="rain" role="tab" aria-selected="false">Lluvia</button>
+            <button type="button" class="seg-btn" data-hourly-metric="wind" role="tab" aria-selected="false">Viento</button>
+            <button type="button" class="seg-btn" data-hourly-metric="clouds" role="tab" aria-selected="false">Nubes</button>
+            <button type="button" class="seg-btn" data-hourly-metric="uv" role="tab" aria-selected="false">UV</button>
+          </div>
+        </div>
+
+        <div class="hourly-chart-wrapper" id="hourlyChartContainer" aria-label="Gráfica meteorológica por horas"></div>
+
+        <div class="hourly-strip" id="hourlyStrip" role="list"></div>
+      </section>
+
+      <!-- 4. Pronóstico 16 días -->
       <section class="daily-section glass-panel" aria-labelledby="dailyTitle">
         <div class="section-header">
           <div>
-            <h2 id="dailyTitle" class="section-title">Próximos 7 días</h2>
+            <h2 id="dailyTitle" class="section-title">Próximos 16 días</h2>
             <p class="section-subtitle">Pulsa un día para ver más detalles</p>
           </div>
         </div>
 
         <div class="daily-list" id="dailyList" role="list"></div>
-      </section>
-
-      <!-- 4. Ventana perfecta hoy (Deporte, Ropa, Foto dorada, Estrellas) -->
-      <section class="windows-section glass-panel" aria-labelledby="windowsTitle">
-        <div class="section-header">
-          <div>
-            <h2 id="windowsTitle" class="section-title">Tu ventana perfecta hoy</h2>
-            <p class="section-subtitle">Mejores franjas calculadas según el pronóstico horario real</p>
-          </div>
-        </div>
-        <div class="windows-grid" id="windowsGrid"></div>
+        <button type="button" id="dailyMoreBtn" class="daily-more-btn hidden" aria-expanded="false">Ver 16 días</button>
       </section>
 
       <!-- 5. Mapa meteorológico interactivo (Nubes / Lluvia / Viento / Temperatura) -->
@@ -239,7 +230,18 @@
         </div>
       </section>
 
-      <!-- 5. Detalles y Calidad del Aire -->
+      <!-- 6. Ventana perfecta hoy (Deporte, Ropa, Foto dorada, Estrellas) -->
+      <section class="windows-section glass-panel" aria-labelledby="windowsTitle">
+        <div class="section-header">
+          <div>
+            <h2 id="windowsTitle" class="section-title">Tu ventana perfecta hoy</h2>
+            <p class="section-subtitle">Mejores franjas calculadas según el pronóstico horario real</p>
+          </div>
+        </div>
+        <div class="windows-grid" id="windowsGrid"></div>
+      </section>
+
+      <!-- 7. Detalles y Calidad del Aire -->
       <section class="details-section glass-panel" aria-label="Condiciones detalladas y calidad del aire">
         <div class="section-header">
           <div>
@@ -328,7 +330,7 @@
         </div>
       </section>
 
-      <!-- 7. Duelo de favoritas -->
+      <!-- 8. Duelo de favoritas -->
       <section class="duel-section glass-panel" aria-labelledby="duelTitle">
         <div class="section-header-row">
           <div>

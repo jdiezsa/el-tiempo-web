@@ -44,31 +44,31 @@
 
   const HOURLY_METRIC_META = {
     temp: {
-      subtitle: "Evolución de temperatura (próximas 24 h)",
+      subtitle: "Evolución de temperatura (próximas 48 h)",
       color: "#FBBF24",
       areaTop: "#FBBF24",
       areaBottom: "#38BDF8",
     },
     rain: {
-      subtitle: "Probabilidad de precipitación (próximas 24 h)",
+      subtitle: "Probabilidad de precipitación (próximas 48 h)",
       color: "#38BDF8",
       areaTop: "#38BDF8",
       areaBottom: "#1D4ED8",
     },
     wind: {
-      subtitle: "Velocidad del viento prevista (próximas 24 h)",
+      subtitle: "Velocidad del viento prevista (próximas 48 h)",
       color: "#34D399",
       areaTop: "#34D399",
       areaBottom: "#0284C7",
     },
     clouds: {
-      subtitle: "Porcentaje de nubosidad (próximas 24 h)",
+      subtitle: "Porcentaje de nubosidad (próximas 48 h)",
       color: "#CBD5E1",
       areaTop: "#CBD5E1",
       areaBottom: "#475569",
     },
     uv: {
-      subtitle: "Índice de radiación ultravioleta (próximas 24 h)",
+      subtitle: "Índice de radiación ultravioleta (próximas 48 h)",
       color: "#F97316",
       areaTop: "#F97316",
       areaBottom: "#A855F7",
@@ -92,6 +92,7 @@
     weather: null,
     airQuality: null,
     expandedDayIndex: 0,
+    showAllDays: false,
     searchResults: [],
     activeSearchIndex: -1,
     isLoading: false,
@@ -163,6 +164,7 @@
     el.hourlyChartContainer = document.getElementById("hourlyChartContainer");
     el.hourlyStrip = document.getElementById("hourlyStrip");
     el.dailyList = document.getElementById("dailyList");
+    el.dailyMoreBtn = document.getElementById("dailyMoreBtn");
     el.windowsGrid = document.getElementById("windowsGrid");
     el.refreshDuelBtn = document.getElementById("refreshDuelBtn");
     el.duelWinnerSubtitle = document.getElementById("duelWinnerSubtitle");
@@ -724,7 +726,7 @@
     } L ${points[0].x.toFixed(1)} ${height - padBottom} Z`;
 
     const markers = points
-      .filter((_, i) => i % 3 === 0 || i === points.length - 1)
+      .filter((_, i) => i % (points.length > 24 ? 6 : 3) === 0 || i === points.length - 1)
       .map(
         (p) => `
           <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.6" fill="${styleMeta.color}" stroke="#0F172A" stroke-width="1.5"/>
@@ -752,7 +754,7 @@
   function renderHourlyForecast(weather) {
     const { hourly, current } = weather;
     const startIdx = findCurrentHourIndex(hourly.time, current.time);
-    const sliceEnd = Math.min(hourly.time.length, startIdx + 24);
+    const sliceEnd = Math.min(hourly.time.length, startIdx + 48);
     const items = [];
 
     for (let i = startIdx; i < sliceEnd; i++) {
@@ -851,7 +853,15 @@
     const weekMax = Math.max(...maxs);
     const weekSpan = Math.max(1, weekMax - weekMin);
 
+    const visibleDays = state.showAllDays ? daily.time.length : Math.min(7, daily.time.length);
+    if (el.dailyMoreBtn) {
+      el.dailyMoreBtn.classList.toggle("hidden", daily.time.length <= 7);
+      el.dailyMoreBtn.textContent = state.showAllDays ? "Ver menos días" : `Ver ${daily.time.length} días`;
+      el.dailyMoreBtn.setAttribute("aria-expanded", String(state.showAllDays));
+    }
+
     el.dailyList.innerHTML = daily.time
+      .slice(0, visibleDays)
       .map((isoDay, idx) => {
         const minC = mins[idx];
         const maxC = maxs[idx];
@@ -1351,6 +1361,13 @@
       syncTopbarControls();
       renderWeatherMap();
     });
+
+    if (el.dailyMoreBtn) {
+      el.dailyMoreBtn.addEventListener("click", () => {
+        state.showAllDays = !state.showAllDays;
+        if (state.weather) renderDailyForecast(state.weather);
+      });
+    }
 
     el.dailyList.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-day-idx]");

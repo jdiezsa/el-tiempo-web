@@ -1,4 +1,4 @@
-// Gato negro del tiempo: se viste según el tiempo y reacciona al tocarlo.
+// Gato blanco del tiempo: se viste según el tiempo y reacciona al tocarlo.
 (function (global) {
   const WeatherApp = (global.WeatherApp = global.WeatherApp || {});
 
@@ -6,38 +6,38 @@
 <svg class="cat-svg" viewBox="0 0 130 120" aria-hidden="true" focusable="false">
   <defs>
     <radialGradient id="catBodyGrad" cx="40%" cy="30%" r="75%">
-      <stop offset="0%" stop-color="#2e2e3a" />
-      <stop offset="55%" stop-color="#16161e" />
-      <stop offset="100%" stop-color="#08080c" />
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="60%" stop-color="#eef0f4" />
+      <stop offset="100%" stop-color="#c7ccd6" />
     </radialGradient>
     <radialGradient id="catHeadGrad" cx="42%" cy="32%" r="70%">
-      <stop offset="0%" stop-color="#34343f" />
-      <stop offset="50%" stop-color="#18181f" />
-      <stop offset="100%" stop-color="#0a0a0f" />
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="55%" stop-color="#f1f3f7" />
+      <stop offset="100%" stop-color="#cdd2dc" />
     </radialGradient>
   </defs>
 
   <path class="cat-tail" d="M76 102 C98 106 108 88 101 74 C97 66 103 57 110 60"
-        fill="none" stroke="#14141b" stroke-width="7" stroke-linecap="round" />
+        fill="none" stroke="#e4e7ee" stroke-width="7" stroke-linecap="round" />
 
-  <ellipse cx="55" cy="90" rx="25" ry="22" fill="url(#catBodyGrad)" />
-  <ellipse cx="55" cy="95" rx="11" ry="12" fill="#24242e" opacity="0.7" />
-  <ellipse cx="42" cy="110" rx="9" ry="5" fill="#121218" />
-  <ellipse cx="68" cy="110" rx="9" ry="5" fill="#121218" />
-  <ellipse cx="49" cy="110" rx="6" ry="4.5" fill="#22222b" />
-  <ellipse cx="61" cy="110" rx="6" ry="4.5" fill="#22222b" />
+  <ellipse cx="55" cy="90" rx="25" ry="22" fill="url(#catBodyGrad)" stroke="#aeb5c2" stroke-width="0.8" />
+  <ellipse cx="55" cy="95" rx="11" ry="12" fill="#ffffff" opacity="0.8" />
+  <ellipse cx="42" cy="110" rx="9" ry="5" fill="#d9dde5" />
+  <ellipse cx="68" cy="110" rx="9" ry="5" fill="#d9dde5" />
+  <ellipse cx="49" cy="110" rx="6" ry="4.5" fill="#f7f8fa" stroke="#aeb5c2" stroke-width="0.6" />
+  <ellipse cx="61" cy="110" rx="6" ry="4.5" fill="#f7f8fa" stroke="#aeb5c2" stroke-width="0.6" />
 
   <g class="cat-head">
-    <polygon points="33,44 37,17 53,34" fill="#14141b" />
-    <polygon points="37,38 39,25 47,34" fill="#3b2b35" />
-    <polygon points="77,44 73,17 57,34" fill="#14141b" />
-    <polygon points="73,38 71,25 63,34" fill="#3b2b35" />
-    <ellipse cx="55" cy="52" rx="24" ry="20" fill="url(#catHeadGrad)" />
-    <ellipse cx="47" cy="40" rx="10" ry="4.5" fill="#3a3a48" opacity="0.45" />
+    <polygon points="33,44 37,17 53,34" fill="#eceff4" stroke="#aeb5c2" stroke-width="0.8" stroke-linejoin="round" />
+    <polygon points="37,38 39,25 47,34" fill="#f5b5c3" />
+    <polygon points="77,44 73,17 57,34" fill="#eceff4" stroke="#aeb5c2" stroke-width="0.8" stroke-linejoin="round" />
+    <polygon points="73,38 71,25 63,34" fill="#f5b5c3" />
+    <ellipse cx="55" cy="52" rx="24" ry="20" fill="url(#catHeadGrad)" stroke="#aeb5c2" stroke-width="0.8" />
+    <ellipse cx="47" cy="40" rx="10" ry="4.5" fill="#ffffff" opacity="0.9" />
 
     <g class="cat-eyes-open">
-      <ellipse cx="46" cy="52" rx="5" ry="5.5" fill="#e9c046" />
-      <ellipse cx="64" cy="52" rx="5" ry="5.5" fill="#e9c046" />
+      <ellipse cx="46" cy="52" rx="5" ry="5.5" fill="#5aa9e6" />
+      <ellipse cx="64" cy="52" rx="5" ry="5.5" fill="#5aa9e6" />
       <g class="cat-pupils">
         <ellipse cx="46" cy="52" rx="1.8" ry="4.2" fill="#060609" />
         <ellipse cx="64" cy="52" rx="1.8" ry="4.2" fill="#060609" />
@@ -45,14 +45,14 @@
       <circle cx="47.6" cy="50" r="1" fill="#fff" opacity="0.85" />
       <circle cx="65.6" cy="50" r="1" fill="#fff" opacity="0.85" />
     </g>
-    <g class="cat-eyes-closed" fill="none" stroke="#4a4a5a" stroke-width="1.6" stroke-linecap="round">
+    <g class="cat-eyes-closed" fill="none" stroke="#7c8494" stroke-width="1.6" stroke-linecap="round">
       <path d="M41 53 Q46 57 51 53" />
       <path d="M59 53 Q64 57 69 53" />
     </g>
 
-    <path d="M52.5 59 L57.5 59 L55 62 Z" fill="#6b4452" />
-    <path d="M55 62 Q52.5 65 50 63 M55 62 Q57.5 65 60 63" fill="none" stroke="#45454f" stroke-width="1.1" stroke-linecap="round" />
-    <g stroke="#5c5c6c" stroke-width="0.8" stroke-linecap="round">
+    <path d="M52.5 59 L57.5 59 L55 62 Z" fill="#f08ca0" />
+    <path d="M55 62 Q52.5 65 50 63 M55 62 Q57.5 65 60 63" fill="none" stroke="#8a92a2" stroke-width="1.1" stroke-linecap="round" />
+    <g stroke="#9aa3b2" stroke-width="0.8" stroke-linecap="round">
       <line x1="44" y1="60" x2="25" y2="57" />
       <line x1="44" y1="62.5" x2="25" y2="64" />
       <line x1="66" y1="60" x2="85" y2="57" />
@@ -96,13 +96,13 @@
 
   <!-- Paraguas rojo: lluvia -->
   <g class="acc acc-rain">
-    <path d="M76 84 Q84 86 89 84" fill="none" stroke="#14141b" stroke-width="8" stroke-linecap="round" />
+    <path d="M76 84 Q84 86 89 84" fill="none" stroke="#e4e7ee" stroke-width="8" stroke-linecap="round" />
     <path d="M93 26 L93 92 Q93 99 86 99" fill="none" stroke="#3f3f46" stroke-width="2.2" stroke-linecap="round" />
     <path d="M62 28 C65 6 121 6 124 28 Q116 23 108.5 28 Q101 23 93 28 Q85 23 77.5 28 Q70 23 62 28 Z" fill="#dc2626" />
     <path d="M93 10 Q80 14 77.5 28 M93 10 Q106 14 108.5 28" fill="none" stroke="#991b1b" stroke-width="1.4" />
     <path d="M72 14 Q80 10 88 10" fill="none" stroke="#fca5a5" stroke-width="1.5" stroke-linecap="round" opacity="0.7" />
     <line x1="93" y1="10" x2="93" y2="5" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" />
-    <ellipse cx="90" cy="85" rx="5.5" ry="5" fill="#22222b" />
+    <ellipse cx="90" cy="85" rx="5.5" ry="5" fill="#f7f8fa" stroke="#aeb5c2" stroke-width="0.6" />
   </g>
 </svg>`;
 
@@ -127,7 +127,9 @@
 
   function create(button) {
     if (!button) return null;
-    button.insertAdjacentHTML("beforeend", SVG);
+    button.insertAdjacentHTML("beforeend", `<span class="cat-flip">${SVG}</span>`);
+    const flip = button.querySelector(".cat-flip");
+    const track = button.parentElement;
     const bubble = button.querySelector(".cat-bubble");
     const pupils = button.querySelector(".cat-pupils");
     const svg = button.querySelector(".cat-svg");
@@ -142,7 +144,8 @@
       // La nieve manda; si no, cualquier lluvia en 2 horas saca el paraguas.
       const base = themeToLook(theme);
       look = base !== "snow" && rainSoonMin !== null ? "rain" : base;
-      button.className = `weather-cat cat--${look}`;
+      button.classList.remove("cat--sun", "cat--night", "cat--rain", "cat--snow", "cat--cloud");
+      button.classList.add(`cat--${look}`);
     }
 
     function phrase() {
@@ -155,6 +158,7 @@
 
     button.addEventListener("click", () => {
       bubble.textContent = phrase();
+      bubble.classList.toggle("right", x > track.clientWidth / 2);
       bubble.classList.add("show");
       clearTimeout(bubbleTimer);
       bubbleTimer = setTimeout(() => bubble.classList.remove("show"), 2800);
@@ -189,6 +193,29 @@
         }, 2500 + Math.random() * 3500);
       })();
     }
+
+    // Paseo: cada pocos segundos camina hasta otro punto de su franja
+    let x = 0;
+    function walk() {
+      const max = Math.max(0, track.clientWidth - button.offsetWidth);
+      // Dormido (noche) se queda quieto
+      if (max > 0 && look !== "night" && !document.hidden) {
+        const target = Math.round(Math.random() * max);
+        const dist = Math.abs(target - x);
+        if (dist > 20) {
+          flip.classList.toggle("left", target < x);
+          button.classList.add("walking");
+          button.style.transition = `transform ${(dist / 45).toFixed(2)}s linear`;
+          button.style.transform = `translateX(${target}px)`;
+          x = target;
+        }
+      }
+      setTimeout(walk, 5000 + Math.random() * 5000);
+    }
+    button.addEventListener("transitionend", (e) => {
+      if (e.target === button) button.classList.remove("walking");
+    });
+    if (!reduceMotion) setTimeout(walk, 2500);
 
     apply();
     return {

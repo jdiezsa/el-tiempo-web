@@ -1785,3 +1785,9 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   .hero-compact .hero-notes .rain-soon:not(.hidden) { animation: none; }
 }
+
+/* Sol y luna arriba, tras Hoy y Mañana */
+.sun-section { grid-column: 1 / -1; min-width: 0; }
+.sun-section .metric-card { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.sun-section .sun-times { align-items: center; }
+.sun-section .sun-times strong { font-size: 1.35rem; }

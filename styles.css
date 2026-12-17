@@ -1727,3 +1727,13 @@ html { scroll-behavior: smooth; }
 .hourly-open .seg-btn { border-radius: 0; padding: 6px 10px; border-bottom: 2px solid transparent; }
 .hourly-open .seg-btn.active { background: none; color: #fff; font-weight: 800; border-bottom-color: #fff; }
 .hourly-open .hcol.now { background: none; }
+
+/* Icono del tiempo junto a la temperatura; sin barra inferior */
+.hero-compact .temp-display { align-items: center; gap: 4px; }
+.hero-compact .temp-display .hero-weather-icon { width: 60px; height: 60px; flex: none; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.28)); }
+.hero-compact .temp-unit { align-self: flex-start; }
+.hero-compact .temp-value { font-size: clamp(3.6rem, 15vw, 5rem); }
+.app-shell { padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 640px) {
+  .app-shell { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
+}

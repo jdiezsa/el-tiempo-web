@@ -590,7 +590,7 @@
     el.currentLocationMeta.textContent = formatCityMeta(state.currentCity);
     el.currentDateTime.textContent = formatLocalDateTime(current.time);
 
-    el.currentWeatherIcon.innerHTML = codes.getWeatherIconSvg(current.weather_code, isDay, 30);
+    el.currentWeatherIcon.innerHTML = codes.getWeatherIconSvg(current.weather_code, isDay, 58);
     const shownTemp = state.showFeels ? current.apparent_temperature ?? current.temperature_2m : current.temperature_2m;
     el.currentTemp.textContent = service.formatTemp(shownTemp, state.unit, false);
     document.querySelectorAll(".temp-mode-btn").forEach((b) => {

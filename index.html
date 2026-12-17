@@ -123,6 +123,7 @@
           <div class="hero-row">
             <div class="hero-left">
               <div class="temp-display">
+                <span id="currentWeatherIcon" class="hero-weather-icon" aria-hidden="true"></span>
                 <span id="currentTemp" class="temp-value">--</span>
                 <span id="currentTempUnit" class="temp-unit">°C</span>
               </div>
@@ -132,10 +133,7 @@
               </div>
             </div>
             <div class="hero-right">
-              <p class="condition-row">
-                <span id="currentWeatherIcon" class="hero-weather-icon" aria-hidden="true"></span>
-                <span id="currentConditionText" class="condition-label">—</span>
-              </p>
+              <p id="currentConditionText" class="condition-label">—</p>
               <p class="hero-minmax-line">
                 Máx. <strong id="heroMaxTemp">--°</strong> · Mín. <strong id="heroMinTemp">--°</strong>
               </p>
@@ -376,13 +374,6 @@
       </section>
     </main>
 
-    <!-- Barra inferior de secciones -->
-    <nav class="tabbar" aria-label="Secciones">
-      <a href="#ahora" class="tab active" data-tab="ahora"><span aria-hidden="true">🌤️</span>Ahora</a>
-      <a href="#horas" class="tab" data-tab="horas"><span aria-hidden="true">🕒</span>Horas</a>
-      <a href="#dias" class="tab" data-tab="dias"><span aria-hidden="true">📅</span>Días</a>
-      <a href="#mapa" class="tab" data-tab="mapa"><span aria-hidden="true">🗺️</span>Mapa</a>
-    </nav>
 
     <footer class="app-footer">
       <p>

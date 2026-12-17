@@ -3,6 +3,7 @@
   const { codes, service, audio } = WeatherApp;
   const cat = WeatherApp.cat ? WeatherApp.cat.create(document.getElementById("weatherCat")) : null;
   const extras = WeatherApp.extras || null;
+  WeatherApp.currentCityName = () => (state.currentCity ? state.currentCity.name : "");
 
   const STORAGE_KEYS = {
     unit: "weather_app_unit",

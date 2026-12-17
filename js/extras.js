@@ -223,7 +223,16 @@
     else if (dMax <= -3) parts.push(`Mañana ${Math.round(-dMax)}° menos.`);
 
     const mood = moodOf(weather, rainSoonMin);
+    if (!personalOn()) {
+      // Sin consejos: solo datos (fuera bromas, ropa y «sal de…»)
+      const facts = parts.filter((t) => !t.startsWith("Sal ") && !t.startsWith("Mañana, sal")).map((t) => t.replace(/\. (Abrigo|Chaqueta ligera|Ropa fresca)\.$/, "."));
+      return { mood, text: facts.slice(0, 4).join(" ") };
+    }
     return { mood, text: `${jokeFor(mood, today)} ${parts.slice(0, 4).join(" ")}` };
+  }
+
+  function personalOn() {
+    try { return JSON.parse(localStorage.getItem("weather_app_personal")) !== false; } catch (_e) { return true; }
   }
 
   function renderNarration(weather, rainSoonMin) {
@@ -233,7 +242,7 @@
     el.catNarration.textContent = narrationText;
     el.catNarration.dataset.mood = n.mood;
     if (ctx.cat && ctx.cat.setNarration) ctx.cat.setNarration(narrationText);
-    if (ctx.cat && ctx.cat.setJokes) ctx.cat.setJokes(JOKES[n.mood]);
+    if (ctx.cat && ctx.cat.setJokes) ctx.cat.setJokes(personalOn() ? JOKES[n.mood] : []);
     writeSettingsForWorker();
   }
 
@@ -730,6 +739,10 @@
       renderAemet();
     });
 
+    document.addEventListener("gatiempo:prefs", () => {
+      const st = ctx.getState();
+      if (st.weather) renderNarration(st.weather, null);
+    });
     renderNotifyNote();
     renderAemetNote();
     setInterval(checkNotifyTime, 30 * 1000);

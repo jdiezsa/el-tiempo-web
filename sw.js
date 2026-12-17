@@ -1,4 +1,4 @@
-const CACHE_NAME = "el-tiempo-pwa-v33";
+const CACHE_NAME = "el-tiempo-pwa-v34";
 const SETTINGS_CACHE = "gatiempo-ajustes";
 const APP_SHELL = [
   "./",
@@ -10,6 +10,7 @@ const APP_SHELL = [
   "./js/ambientAudio.js",
   "./js/weatherCat.js",
   "./js/extras.js",
+  "./js/sideMenu.js",
   "./js/app.js",
   "./icons/icon-180.png",
   "./icons/icon-192.png",

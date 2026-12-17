@@ -1151,6 +1151,14 @@
     }
   }
 
+  // El cielo (foto y partículas) solo ocupa hasta el final del bloque «Ahora»
+  function fitSkyToHero() {
+    const hero = document.getElementById("ahora");
+    if (!hero) return;
+    const bottom = hero.getBoundingClientRect().bottom + window.scrollY + 40;
+    document.documentElement.style.setProperty("--sky-h", `${Math.round(bottom)}px`);
+  }
+
   function renderAll() {
     if (!state.weather) return;
     renderCurrentWeather(state.weather, state.airQuality);
@@ -1160,6 +1168,7 @@
     renderDailyForecast(state.weather);
     renderFavoritesDuel();
     if (extras) extras.update();
+    requestAnimationFrame(fitSkyToHero);
   }
 
   // Aviso de lluvia en las próximas 2 horas; el gato saca el paraguas si hay lluvia
@@ -1505,7 +1514,10 @@
       }
     });
 
-    window.addEventListener("resize", resizeWeatherCanvas);
+    window.addEventListener("resize", () => {
+      resizeWeatherCanvas();
+      fitSkyToHero();
+    });
   }
 
   function registerServiceWorker() {
@@ -1529,6 +1541,9 @@
     bindEvents();
     setupTabbar();
     registerServiceWorker();
+    if ("ResizeObserver" in window && document.getElementById("ahora")) {
+      new ResizeObserver(() => fitSkyToHero()).observe(document.getElementById("ahora"));
+    }
     if (extras) {
       extras.init({
         getState: () => state,

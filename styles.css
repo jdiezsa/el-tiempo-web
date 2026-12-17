@@ -2163,3 +2163,24 @@ html.big-text .tab svg { width: 26px; height: 26px; }
   #horas .section-header-row { flex-wrap: wrap; }
   #horas .hourly-pills { justify-content: flex-start; width: 100%; }
 }
+
+/* ===== Fondo del cielo solo en la cabecera ===== */
+body { background: #0d1424; }
+.sky-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: auto;
+  height: var(--sky-h, 720px);
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 140px), transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 140px), transparent 100%);
+}
+.weather-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(var(--sky-h, 720px) - 160px), transparent var(--sky-h, 720px));
+  mask-image: linear-gradient(180deg, #000 0, #000 calc(var(--sky-h, 720px) - 160px), transparent var(--sky-h, 720px));
+}

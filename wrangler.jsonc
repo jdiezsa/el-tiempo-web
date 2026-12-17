@@ -1,0 +1,10 @@
+// Cloudflare: sirve la carpeta como web estática.
+// El bloque "previews" hace falta para que las ramas distintas de main tengan vista previa.
+{
+  "name": "el-tiempo-web",
+  "compatibility_date": "2026-12-16",
+  "assets": {
+    "directory": "."
+  },
+  "previews": {}
+}

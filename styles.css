@@ -2154,3 +2154,12 @@ html.big-text .tab svg { width: 26px; height: 26px; }
 .sheet-stars { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; }
 .sheet-stars button { border: 0; background: none; font-size: 2.2rem; color: rgba(255, 255, 255, 0.25); cursor: pointer; }
 .sheet-stars button.on { color: var(--accent); }
+/* Botones del horario en la misma línea que el título */
+#horas .section-header-row { flex-wrap: nowrap; align-items: center; }
+#horas .section-header-row > div:first-child { flex: none; }
+#horas .hourly-pills { margin-top: 0; min-width: 0; justify-content: flex-end; }
+#horas .hourly-pills .seg-btn { padding: 6px 12px; font-size: 0.82rem; }
+@media (max-width: 640px) {
+  #horas .section-header-row { flex-wrap: wrap; }
+  #horas .hourly-pills { justify-content: flex-start; width: 100%; }
+}

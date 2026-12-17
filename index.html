@@ -201,36 +201,6 @@
         <div class="life-grid" id="lifeGrid"></div>
       </section>
 
-      <!-- 7. Mapa meteorológico interactivo (Nubes / Lluvia / Viento / Temperatura) -->
-      <section id="mapa" class="radar-section glass-panel" aria-labelledby="radarTitle">
-        <div class="section-header-row">
-          <div>
-            <h2 id="radarTitle" class="section-title">Mapa meteorológico en vivo</h2>
-            <p class="section-subtitle" id="radarSubtitle">Capa de nubes en tiempo real sobre tu zona</p>
-          </div>
-
-          <div class="segmented-control" id="mapLayerSelector" role="tablist" aria-label="Capa del mapa meteorológico">
-            <button type="button" class="seg-btn active" data-map-layer="clouds" role="tab" aria-selected="true">☁️ Nubes</button>
-            <button type="button" class="seg-btn" data-map-layer="rain" role="tab" aria-selected="false">🌧️ Lluvia</button>
-            <button type="button" class="seg-btn" data-map-layer="wind" role="tab" aria-selected="false">💨 Viento</button>
-            <button type="button" class="seg-btn" data-map-layer="temp" role="tab" aria-selected="false">🌡️ Temp</button>
-          </div>
-        </div>
-
-        <div class="radar-frame-wrap">
-          <iframe
-            id="windyMapFrame"
-            class="radar-iframe"
-            title="Mapa meteorológico interactivo"
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade"
-          ></iframe>
-          <div id="radarOfflineNote" class="radar-offline hidden">
-            <p>Mapa interactivo disponible con conexión a internet.</p>
-          </div>
-        </div>
-      </section>
-
       <!-- 8. Ventana perfecta hoy (Deporte, Ropa, Foto dorada, Estrellas) -->
       <section class="windows-section glass-panel" aria-labelledby="windowsTitle">
         <div class="section-header">
@@ -345,6 +315,36 @@
         </div>
         <div class="duel-list" id="duelList"></div>
       </section>
+      <!-- 11. Mapa meteorológico interactivo (Nubes / Lluvia / Viento / Temperatura) -->
+      <section id="mapa" class="radar-section glass-panel" aria-labelledby="radarTitle">
+        <div class="section-header-row">
+          <div>
+            <h2 id="radarTitle" class="section-title">Mapa meteorológico en vivo</h2>
+            <p class="section-subtitle" id="radarSubtitle">Capa de nubes en tiempo real sobre tu zona</p>
+          </div>
+
+          <div class="segmented-control" id="mapLayerSelector" role="tablist" aria-label="Capa del mapa meteorológico">
+            <button type="button" class="seg-btn active" data-map-layer="clouds" role="tab" aria-selected="true">☁️ Nubes</button>
+            <button type="button" class="seg-btn" data-map-layer="rain" role="tab" aria-selected="false">🌧️ Lluvia</button>
+            <button type="button" class="seg-btn" data-map-layer="wind" role="tab" aria-selected="false">💨 Viento</button>
+            <button type="button" class="seg-btn" data-map-layer="temp" role="tab" aria-selected="false">🌡️ Temp</button>
+          </div>
+        </div>
+
+        <div class="radar-frame-wrap">
+          <iframe
+            id="windyMapFrame"
+            class="radar-iframe"
+            title="Mapa meteorológico interactivo"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+          ></iframe>
+          <div id="radarOfflineNote" class="radar-offline hidden">
+            <p>Mapa interactivo disponible con conexión a internet.</p>
+          </div>
+        </div>
+      </section>
+
     </main>
 
 

@@ -1,0 +1,9 @@
+// Configuración mínima para Cloudflare Workers: sirve la carpeta como web estática.
+// Hace falta para que las ramas que no son main generen una vista previa.
+{
+  "name": "el-tiempo-web",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "."
+  }
+}

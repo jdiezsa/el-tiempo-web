@@ -1737,3 +1737,29 @@ html { scroll-behavior: smooth; }
 @media (max-width: 640px) {
   .app-shell { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Gato a la derecha, junto a las notas, sin franja propia debajo */
+.hero-compact { position: relative; }
+.hero-compact .hero-notes {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  max-width: 56%;
+  min-height: 58px;
+}
+.hero-compact .cat-track {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 42%;
+  height: 56px;
+  margin: 0;
+}
+.hero-compact .hero-notes { max-width: 62%; gap: 4px; }
+.hero-compact .hero-notes .yesterday-line { font-size: 0.72rem; padding: 3px 9px; white-space: nowrap; }
+.hero-compact .hero-notes .rain-soon { font-size: 0.78rem; white-space: nowrap; }
+.hero-compact .cat-track { width: 38%; }
+.hero-compact .cat-bubble,
+.hero-compact .cat-bubble.right { left: auto; right: 0; transform: translate(0, 4px); }
+.hero-compact .cat-bubble.show,
+.hero-compact .cat-bubble.right.show { transform: translate(0, 0); }

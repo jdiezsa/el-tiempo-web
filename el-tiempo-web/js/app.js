@@ -1019,6 +1019,29 @@
     renderFavoritesDuel();
   }
 
+  // Aviso de lluvia en las próximas 2 horas, con gatitos
+  async function updateRainSoon(city) {
+    const line = document.getElementById("rainSoonLine");
+    line.classList.add("hidden");
+    if (state.demoMode) return;
+    try {
+      const res = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${city.latitude}&longitude=${city.longitude}&minutely_15=precipitation&forecast_minutely_15=9&timezone=auto`
+      );
+      if (!res.ok) return;
+      const rain = (await res.json()).minutely_15.precipitation;
+      if (state.currentCity.id !== city.id) return;
+      const i = rain.findIndex((mm) => mm >= 0.1);
+      let text = "Sin lluvia en las próximas 2 horas";
+      if (i === 0) text = "Lluvia ahora";
+      if (i > 0) text = `Lluvia en unos ${i * 15} minutos`;
+      line.innerHTML = `<span class="gatito">🐱</span> ${text} <span class="gatito">🐱</span>`;
+      line.classList.remove("hidden");
+    } catch (_e) {
+      // Sin datos: la línea se queda oculta
+    }
+  }
+
   async function loadCityWeather(city) {
     state.currentCity = {
       ...city,
@@ -1047,6 +1070,7 @@
         weather.source === "demo" ? `Modo simulado · ${nowStr}` : `En tiempo real · ${nowStr}`;
 
       renderAll();
+      updateRainSoon(state.currentCity);
     } catch (_err) {
       showToast("No se pudo actualizar el pronóstico en este momento.");
     } finally {

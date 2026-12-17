@@ -1,4 +1,4 @@
-const CACHE_NAME = "el-tiempo-pwa-v29";
+const CACHE_NAME = "el-tiempo-pwa-v30";
 const SETTINGS_CACHE = "gatiempo-ajustes";
 const APP_SHELL = [
   "./",
@@ -105,8 +105,30 @@ async function dailyNotice() {
   await self.registration.showNotification(`Gatiempo · ${cfg.city.name}`, { body, icon: "icons/icon-192.png", tag: "aviso-diario" });
 }
 
+// Aviso de lluvia en la próxima hora (como mucho uno cada 2 h)
+async function rainNotice() {
+  const cfg = await readSettings();
+  if (!cfg || !cfg.rainAlert || !cfg.city) return;
+  if (Date.now() - (cfg.rainLastAt || 0) < 2 * 60 * 60 * 1000) return;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${cfg.city.latitude}&longitude=${cfg.city.longitude}&minutely_15=precipitation&forecast_minutely_15=5&timezone=auto`;
+  const mm = (await (await fetch(url)).json()).minutely_15.precipitation;
+  if (mm[0] >= 0.1) return;
+  const i = mm.findIndex((v) => v >= 0.1);
+  if (i < 1) return;
+  cfg.rainLastAt = Date.now();
+  const cache = await caches.open(SETTINGS_CACHE);
+  await cache.put("./__ajustes__.json", new Response(JSON.stringify(cfg), { headers: { "Content-Type": "application/json" } }));
+  await self.registration.showNotification(`Gatiempo · ${cfg.city.name}`, {
+    body: `Miau. Lluvia en unos ${i * 15} min. Paraguas.`,
+    icon: "icons/icon-192.png",
+    tag: "aviso-lluvia",
+  });
+}
+
 self.addEventListener("periodicsync", (event) => {
-  if (event.tag === "aviso-diario") event.waitUntil(dailyNotice());
+  if (event.tag === "aviso-diario") {
+    event.waitUntil(Promise.allSettled([dailyNotice(), rainNotice()]));
+  }
 });
 
 self.addEventListener("notificationclick", (event) => {

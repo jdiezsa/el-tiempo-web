@@ -8,6 +8,7 @@
     notify: "weather_app_notify",
     notifySent: "weather_app_notify_sent",
     aemetKey: "weather_app_aemet_key",
+    rainAlert: "weather_app_rain_alert",
   };
   const SETTINGS_CACHE = "gatiempo-ajustes";
   const SETTINGS_URL = "./__ajustes__.json";
@@ -64,6 +65,7 @@
   }
   const esc = (s) => (ctx ? ctx.escapeHtml(s) : String(s));
   const mm = (v) => Number(v).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const mm1 = (v) => Number(v).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const hhmm = (iso) => (String(iso).split("T")[1] || "").slice(0, 5);
   const fmtT = (c) => ctx.service.formatTemp(c, ctx.getState().unit);
 
@@ -84,6 +86,90 @@
     return Math.max(0, (weather.hourly.time || []).findIndex((t) => t.startsWith(prefix)));
   }
 
+
+  /* ---------- 0. Humor del gato según el tiempo ---------- */
+  const JOKES = {
+    storm: [
+      "Truenos. Yo me meto debajo de la cama, tú haz lo que quieras.",
+      "Tormenta a la vista. Hoy el sofá es zona protegida.",
+      "Rayos fuera. Plan de hoy: manta y serie.",
+    ],
+    rainNow: [
+      "Llueve. Los gatos no salimos con esto, y tú tampoco deberías.",
+      "Agua por todas partes. Mi pelo y yo nos quedamos dentro.",
+      "Día de paraguas y de mirar por la ventana.",
+    ],
+    rainSoon: [
+      "Huele a lluvia. Mis bigotes no fallan.",
+      "Se viene agua. Ve sacando el paraguas del armario.",
+      "Ahora no llueve. Luego sí. No digas que no te avisé.",
+    ],
+    snow: [
+      "Nieva. Bonito de ver, horrible de pisar.",
+      "Copos fuera. Yo, gorro y manta.",
+      "Nieve. Si coges el coche, despacito.",
+    ],
+    fog: [
+      "Niebla. No veo ni la farola de enfrente.",
+      "Hoy el mundo está en modo borroso. Luces cortas.",
+      "Niebla cerrada. Buen día para no perderse.",
+    ],
+    windy: [
+      "Viento fuerte. Sujeta el tendedero y el sombrero.",
+      "Sopla tanto que casi me lleva. Ojo con las macetas.",
+      "Día de pelos de loco. Mejor coleta.",
+    ],
+    hot: [
+      "Calor de horno. Yo me tumbo en las baldosas.",
+      "Hoy se fríe un huevo en el capó. Agua y sombra.",
+      "Calor de verdad. Persianas abajo a mediodía.",
+    ],
+    cold: [
+      "Frío de narices. Yo no salgo de la manta.",
+      "Hace un frío que pela. Bufanda, guantes y paciencia.",
+      "Escarcha casi segura. Rasca el coche con tiempo.",
+    ],
+    clearDay: [
+      "Sol y cielo limpio. Hoy no hay excusa para no salir.",
+      "Día de terraza. Yo me pido la silla del sol.",
+      "Cielo azul. Ni una nube a la que echarle la culpa.",
+    ],
+    clearNight: [
+      "Noche despejada. Buen rato para mirar estrellas.",
+      "Cielo limpio esta noche. Fresco al salir.",
+      "Noche tranquila. Yo me voy a dormir, tú verás.",
+    ],
+    cloudy: [
+      "Gris y sin prisa. Día de café largo.",
+      "Nublado. Ni frío ni calor, ni fu ni fa.",
+      "Cielo de algodón. No llueve, pero se lo está pensando.",
+    ],
+  };
+
+  function moodOf(weather, rainSoonMin) {
+    const c = weather.current;
+    const code = Number(c.weather_code || 0);
+    const t = Number(c.apparent_temperature ?? c.temperature_2m);
+    const wind = Math.max(Number(c.wind_speed_10m || 0), Number(c.wind_gusts_10m || 0) * 0.7);
+    if (code >= 95) return "storm";
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
+    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || Number(c.precipitation || 0) > 0 || rainSoonMin === 0) return "rainNow";
+    if (typeof rainSoonMin === "number") return "rainSoon";
+    if (code === 45 || code === 48) return "fog";
+    if (wind >= 40) return "windy";
+    if (t >= 32) return "hot";
+    if (t <= 3) return "cold";
+    if (code <= 1) return c.is_day ? "clearDay" : "clearNight";
+    return "cloudy";
+  }
+
+  // Misma frase todo el día para el mismo tiempo; cambia al cambiar el tiempo
+  function jokeFor(mood, isoDay) {
+    const list = JOKES[mood] || JOKES.cloudy;
+    const n = Number(String(isoDay).replace(/-/g, "")) || 0;
+    return list[n % list.length];
+  }
+
   /* ---------- 1. El gato cuenta el día ---------- */
   function buildNarration(weather, rainSoonMin) {
     const { hourly, daily } = weather;
@@ -99,7 +185,7 @@
       if (Number(probs[i]) >= 50) { rainIdx = i; break; }
     }
     if (typeof rainSoonMin === "number" && rainSoonMin === 0) parts.push("Está lloviendo. Paraguas.");
-    else if (typeof rainSoonMin === "number") parts.push(`Lluvia en unos ${rainSoonMin} min. Paraguas.`);
+    else if (typeof rainSoonMin === "number") parts.push(`Lluvia en unos ${rainSoonMin} min.`);
     else if (rainIdx === i0) parts.push("Paraguas ya.");
     else if (rainIdx > i0) parts.push(`Paraguas desde las ${hhmm(hourly.time[rainIdx])}.`);
     else parts.push("Hoy no hace falta paraguas.");
@@ -126,7 +212,9 @@
     // Mejor hora para salir
     const win = s.buildActivityWindows(weather);
     if (win.sport && win.sport.score >= 6 && win.sport.timeRange !== "—") {
-      parts.push(`Sal de ${win.sport.timeRange.replace(" – ", " a ")}.`);
+      const startH = Number(win.sport.timeRange.slice(0, 2));
+      const nowH = Number(hhmm(weather.current.time).slice(0, 2));
+      parts.push(`${startH < nowH ? "Mañana, sal" : "Sal"} de ${win.sport.timeRange.replace(" – ", " a ")}.`);
     }
 
     // Mañana
@@ -136,14 +224,18 @@
     else if (dMax >= 3) parts.push(`Mañana ${Math.round(dMax)}° más.`);
     else if (dMax <= -3) parts.push(`Mañana ${Math.round(-dMax)}° menos.`);
 
-    return `Miau. ${parts.slice(0, 4).join(" ")}`;
+    const mood = moodOf(weather, rainSoonMin);
+    return { mood, text: `${jokeFor(mood, today)} ${parts.slice(0, 4).join(" ")}` };
   }
 
   function renderNarration(weather, rainSoonMin) {
     if (!el.catNarration) return;
-    narrationText = buildNarration(weather, rainSoonMin);
+    const n = buildNarration(weather, rainSoonMin);
+    narrationText = n.text;
     el.catNarration.textContent = narrationText;
+    el.catNarration.dataset.mood = n.mood;
     if (ctx.cat && ctx.cat.setNarration) ctx.cat.setNarration(narrationText);
+    if (ctx.cat && ctx.cat.setJokes) ctx.cat.setJokes(JOKES[n.mood]);
     writeSettingsForWorker();
   }
 
@@ -403,6 +495,7 @@
     const st = ctx.getState();
     const body = JSON.stringify({
       ...notifySettings(),
+      rainAlert: rainAlertSettings().enabled,
       city: st.currentCity ? { name: st.currentCity.name, latitude: st.currentCity.latitude, longitude: st.currentCity.longitude } : null,
       lastSent: load(KEYS.notifySent, ""),
     });
@@ -615,6 +708,228 @@
     el.aemetNote.textContent = k ? "Clave guardada." : "Sin clave no se ven los avisos oficiales. Es gratis y llega por correo.";
   }
 
+
+  /* ---------- 6. Lluvia en la próxima hora ---------- */
+  let rainSeries = null; // { times, mm }
+  let rainTimer = null;
+
+  function rainAlertSettings() {
+    return load(KEYS.rainAlert, { enabled: false, lastAt: 0 });
+  }
+
+  function setRainSeries(times, mm) {
+    rainSeries = { times: times || [], mm: (mm || []).map((v) => Number(v) || 0) };
+    renderRainHour();
+    maybeRainNotify();
+  }
+
+  function renderRainHour() {
+    if (!el.rainHourBars) return;
+    const st = ctx.getState();
+    if (!rainSeries || !rainSeries.mm.length) {
+      el.rainHourBars.innerHTML = "";
+      el.rainHourSummary.textContent = st.demoMode ? "En modo demo no hay datos minuto a minuto" : "Sin datos de los próximos 60 minutos";
+      return;
+    }
+    const n = Math.min(5, rainSeries.mm.length); // ahora + 4 cuartos de hora
+    const mm = rainSeries.mm.slice(0, n);
+    const t = rainSeries.times.slice(0, n).map(hhmm);
+    const wet = (v) => v >= 0.1;
+    const first = mm.findIndex(wet);
+    let summary;
+    if (first < 0) summary = "Sin lluvia en la próxima hora";
+    else if (first === 0) {
+      const stop = mm.findIndex((v) => !wet(v));
+      summary = stop < 0 ? "Llueve ahora y seguirá toda la hora" : `Llueve ahora. Para hacia las ${t[stop]}`;
+    } else {
+      const total = mm.reduce((a, b) => a + b, 0);
+      summary = `Empieza a llover hacia las ${t[first]} (${mm1(total)} mm en la hora)`;
+    }
+    el.rainHourSummary.textContent = summary;
+    const max = Math.max(1, ...mm);
+    el.rainHourBars.innerHTML = mm
+      .map((v, i) => {
+        const h = wet(v) ? Math.max(12, Math.round((v / max) * 100)) : 4;
+        return `<div class="rain-q ${wet(v) ? "wet" : ""}">
+          <span class="rain-q-mm">${wet(v) ? mm1(v) : ""}</span>
+          <span class="rain-q-bar"><span style="height:${h}%"></span></span>
+          <span class="rain-q-time">${i === 0 ? "Ahora" : esc(t[i])}</span>
+        </div>`;
+      })
+      .join("");
+  }
+
+  async function maybeRainNotify() {
+    const cfg = rainAlertSettings();
+    if (!cfg.enabled || !rainSeries || !("Notification" in global) || Notification.permission !== "granted") return;
+    const mm = rainSeries.mm.slice(0, 5);
+    if (mm[0] >= 0.1) return; // ya llueve: no avisamos
+    const i = mm.findIndex((v) => v >= 0.1);
+    if (i < 1) return;
+    if (Date.now() - (cfg.lastAt || 0) < 2 * 60 * 60 * 1000) return; // como mucho, un aviso cada 2 h
+    save(KEYS.rainAlert, { ...cfg, lastAt: Date.now() });
+    const st = ctx.getState();
+    const opts = { body: `Miau. Lluvia en unos ${i * 15} min. ${jokeFor("rainSoon", new Date().toISOString().slice(0, 10))}`, icon: "icons/icon-192.png", tag: "aviso-lluvia" };
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (reg) await reg.showNotification(`Gatiempo · ${st.currentCity.name}`, opts);
+      else new Notification(`Gatiempo · ${st.currentCity.name}`, opts);
+    } catch (_e) { /* el navegador no deja */ }
+  }
+
+  async function onRainAlertChange() {
+    const cfg = { ...rainAlertSettings(), enabled: el.rainAlertToggle.checked };
+    if (cfg.enabled && "Notification" in global && Notification.permission === "default") {
+      if ((await Notification.requestPermission()) !== "granted") cfg.enabled = false;
+    }
+    save(KEYS.rainAlert, cfg);
+    await writeSettingsForWorker();
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (reg && "periodicSync" in reg && cfg.enabled) await reg.periodicSync.register("aviso-diario", { minInterval: 60 * 60 * 1000 });
+    } catch (_e) { /* nada */ }
+    renderRainAlertNote();
+    maybeRainNotify();
+  }
+
+  function renderRainAlertNote() {
+    if (!el.rainAlertToggle) return;
+    const cfg = rainAlertSettings();
+    el.rainAlertToggle.checked = cfg.enabled;
+    el.rainAlertNote.textContent = cfg.enabled
+      ? "Te aviso si va a empezar a llover en los próximos 60 minutos. Con la app abierta lo miro cada 10 minutos."
+      : "Apagado.";
+  }
+
+  /* ---------- 7. Radar de lluvia (RainViewer) ---------- */
+  const RADAR_Z = 7; // zoom máximo que permite RainViewer
+  const radar = { frames: [], host: "", idx: 0, playing: true, timer: null, loadedAt: 0, layers: [], center: null, visible: false };
+
+  function lonLatToPx(lat, lon, z) {
+    const size = 256 * 2 ** z;
+    const sin = Math.sin((lat * Math.PI) / 180);
+    return {
+      x: ((lon + 180) / 360) * size,
+      y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size,
+    };
+  }
+
+  function tileGrid(lat, lon) {
+    const W = el.radarBox.clientWidth || 360;
+    const H = el.radarBox.clientHeight || 280;
+    const c = lonLatToPx(lat, lon, RADAR_Z);
+    const left = c.x - W / 2;
+    const top = c.y - H / 2;
+    const n = 2 ** RADAR_Z;
+    const tiles = [];
+    for (let ty = Math.floor(top / 256); ty <= Math.floor((top + H) / 256); ty++) {
+      if (ty < 0 || ty >= n) continue;
+      for (let tx = Math.floor(left / 256); tx <= Math.floor((left + W) / 256); tx++) {
+        tiles.push({ x: ((tx % n) + n) % n, y: ty, left: Math.round(tx * 256 - left), top: Math.round(ty * 256 - top) });
+      }
+    }
+    return tiles;
+  }
+
+  function layerHtml(tiles, urlFor, cls) {
+    return `<div class="radar-layer ${cls}">${tiles
+      .map((t) => `<img alt="" loading="lazy" decoding="async" src="${urlFor(t)}" style="left:${t.left}px;top:${t.top}px" />`)
+      .join("")}</div>`;
+  }
+
+  function showRadarFrame(i) {
+    if (!radar.frames.length) return;
+    radar.idx = (i + radar.frames.length) % radar.frames.length;
+    radar.layers.forEach((l, k) => l.classList.toggle("on", k === radar.idx));
+    el.radarSlider.value = String(radar.idx);
+    const f = radar.frames[radar.idx];
+    const d = new Date(f.time * 1000);
+    const ago = Math.round((Date.now() - d.getTime()) / 60000);
+    el.radarTime.textContent = `${d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}${radar.idx === radar.frames.length - 1 ? ` · hace ${ago} min` : ""}`;
+  }
+
+  function radarLoop() {
+    clearTimeout(radar.timer);
+    if (!radar.playing || !radar.frames.length || document.hidden) return;
+    const last = radar.idx === radar.frames.length - 1;
+    radar.timer = setTimeout(() => {
+      showRadarFrame(radar.idx + 1);
+      radarLoop();
+    }, last ? 1800 : 550);
+  }
+
+  async function renderRadar(force) {
+    const st = ctx.getState();
+    if (!el.radarBox || !st.currentCity) return;
+    const c = st.currentCity;
+    const centerKey = `${c.latitude},${c.longitude},${el.radarBox.clientWidth}`;
+    const stale = Date.now() - radar.loadedAt > 10 * 60 * 1000;
+    if (!force && !stale && radar.center === centerKey) return;
+    if (!radar.visible && !force) return;
+    radar.center = centerKey;
+    const tiles = tileGrid(c.latitude, c.longitude);
+    const base = layerHtml(tiles, (t) => `https://${"abcd"[(t.x + t.y) % 4]}.basemaps.cartocdn.com/dark_all/${RADAR_Z}/${t.x}/${t.y}.png`, "radar-base");
+    el.radarMsg.classList.add("hidden");
+    try {
+      const res = await fetch("https://api.rainviewer.com/public/weather-maps.json");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      radar.host = data.host;
+      radar.frames = (data.radar && data.radar.past) || [];
+      radar.loadedAt = Date.now();
+      const layers = radar.frames.map((f) =>
+        layerHtml(tiles, (t) => `${radar.host}${f.path}/256/${RADAR_Z}/${t.x}/${t.y}/2/1_1.png`, "radar-rain")
+      );
+      el.radarTiles.innerHTML = base + layers.join("");
+      radar.layers = Array.from(el.radarTiles.querySelectorAll(".radar-rain"));
+      el.radarSlider.max = String(Math.max(0, radar.frames.length - 1));
+      showRadarFrame(radar.frames.length - 1);
+      radarLoop();
+    } catch (_e) {
+      el.radarTiles.innerHTML = base;
+      radar.frames = [];
+      radar.layers = [];
+      el.radarMsg.textContent = "No he podido cargar el radar. Prueba en un rato.";
+      el.radarMsg.classList.remove("hidden");
+      el.radarTime.textContent = "--:--";
+    }
+  }
+
+  function setupRadar() {
+    if (!el.radarBox) return;
+    el.radarPlayBtn.addEventListener("click", () => {
+      radar.playing = !radar.playing;
+      el.radarPlayBtn.textContent = radar.playing ? "⏸" : "▶";
+      el.radarPlayBtn.setAttribute("aria-pressed", String(radar.playing));
+      radarLoop();
+    });
+    el.radarSlider.addEventListener("input", () => {
+      radar.playing = false;
+      el.radarPlayBtn.textContent = "▶";
+      el.radarPlayBtn.setAttribute("aria-pressed", "false");
+      clearTimeout(radar.timer);
+      showRadarFrame(Number(el.radarSlider.value));
+    });
+    // Solo descarga el radar cuando la sección se ve en pantalla
+    if ("IntersectionObserver" in global) {
+      new IntersectionObserver((entries) => {
+        radar.visible = entries.some((e) => e.isIntersecting);
+        if (radar.visible) {
+          renderRadar(false);
+          radarLoop();
+        } else clearTimeout(radar.timer);
+      }, { rootMargin: "200px" }).observe(el.radarBox);
+    } else {
+      radar.visible = true;
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && radar.visible) {
+        renderRadar(false);
+        radarLoop();
+      }
+    });
+  }
+
   /* ---------- Arranque ---------- */
   function init(context) {
     ctx = context;
@@ -623,6 +938,10 @@
       ["escapeList", "escapeList"], ["escapeSubtitle", "escapeSubtitle"], ["refreshEscapeBtn", "refreshEscapeBtn"],
       ["diaryTable", "diaryTable"], ["diarySubtitle", "diarySubtitle"], ["diaryYearAgo", "diaryYearAgo"], ["diaryExportBtn", "diaryExportBtn"],
       ["notifyToggle", "dailyNotifyToggle"], ["notifyTime", "dailyNotifyTime"], ["notifyNote", "dailyNotifyNote"],
+      ["rainHourBars", "rainHourBars"], ["rainHourSummary", "rainHourSummary"],
+      ["radarBox", "radarBox"], ["radarTiles", "radarTiles"], ["radarMsg", "radarMsg"],
+      ["radarPlayBtn", "radarPlayBtn"], ["radarSlider", "radarSlider"], ["radarTime", "radarTime"],
+      ["rainAlertToggle", "rainAlertToggle"], ["rainAlertNote", "rainAlertNote"],
       ["aemetKeyInput", "aemetKeyInput"], ["aemetKeySaveBtn", "aemetKeySaveBtn"], ["aemetNote", "aemetKeyNote"],
     ].forEach(([k, id]) => (el[k] = document.getElementById(id)));
 
@@ -639,9 +958,17 @@
       renderAemet();
     });
 
+    el.rainAlertToggle?.addEventListener("change", onRainAlertChange);
+    setupRadar();
     renderNotifyNote();
+    renderRainAlertNote();
     renderAemetNote();
     setInterval(checkNotifyTime, 30 * 1000);
+    // Lluvia minuto a minuto: cada 10 min con la app abierta
+    clearInterval(rainTimer);
+    rainTimer = setInterval(() => {
+      if (!document.hidden && ctx.refreshRain) ctx.refreshRain();
+    }, 10 * 60 * 1000);
   }
 
   function update() {
@@ -652,12 +979,15 @@
     renderDiary();
     renderEscape(false);
     renderAemet();
+    renderRadar(false);
+    if (st.demoMode) { rainSeries = null; renderRainHour(); }
     checkNotifyTime();
   }
 
   WeatherApp.extras = {
     init,
     update,
+    setRainSeries,
     setRainSoon(min) {
       const st = ctx && ctx.getState();
       if (st && st.weather) renderNarration(st.weather, min);

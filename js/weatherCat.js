@@ -198,6 +198,7 @@
     let bubbleTimer = null;
     let x = 0;
     let narration = "";
+    let jokes = [];
     let taps = 0;
 
     function apply() {
@@ -211,6 +212,7 @@
     function phrase() {
       // Primer toque (y cada dos): el resumen del día. Entre medias, una frase suelta.
       if (narration && taps++ % 2 === 0) return narration;
+      if (jokes.length) return jokes[Math.floor(Math.random() * jokes.length)];
       if (look === "rain" && rainSoonMin > 0 && themeToLook(theme) !== "rain") {
         return `¡Miau! Lluvia en unos ${rainSoonMin} min. Coge paraguas.`;
       }
@@ -284,6 +286,7 @@
     return {
       setTheme(t) { theme = t || theme; apply(); },
       setNarration(text) { narration = text || ""; },
+      setJokes(list) { jokes = Array.isArray(list) ? list : []; },
       setRainSoon(min) { rainSoonMin = typeof min === "number" ? min : null; apply(); },
     };
   }

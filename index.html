@@ -167,6 +167,28 @@
         <div class="tt-grid" id="todayTomorrow"></div>
       </section>
 
+      <!-- 2b. Lluvia: próxima hora y radar -->
+      <section id="lluvia" class="extra-section glass-panel" aria-labelledby="rainTitle">
+        <div class="section-header">
+          <div>
+            <h2 id="rainTitle" class="section-title">Lluvia: próxima hora y radar</h2>
+            <p class="section-subtitle" id="rainHourSummary">Consultando los próximos 60 minutos…</p>
+          </div>
+        </div>
+        <div class="rain-hour" id="rainHourBars" aria-hidden="true"></div>
+        <div class="radar-box" id="radarBox">
+          <div class="radar-tiles" id="radarTiles"></div>
+          <span class="radar-pin" aria-hidden="true"></span>
+          <p class="radar-msg hidden" id="radarMsg"></p>
+        </div>
+        <div class="radar-controls">
+          <button type="button" class="action-btn" id="radarPlayBtn" aria-pressed="true">⏸</button>
+          <input type="range" id="radarSlider" min="0" max="0" value="0" aria-label="Momento del radar" />
+          <span class="radar-time" id="radarTime">--:--</span>
+        </div>
+        <p class="radar-credit">Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer</a> · Mapa: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>, © <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a></p>
+      </section>
+
       <!-- 3. Pronóstico por horas con SELECTOR INTERACTIVO (Temperatura / Lluvia / Viento / Nubes / UV) -->
       <section id="horas" class="hourly-section hourly-open" aria-labelledby="hourlyTitle">
         <div class="section-header-row">
@@ -355,7 +377,7 @@
       <section id="ajustes" class="extra-section glass-panel" aria-labelledby="settingsTitle">
         <div class="section-header">
           <div>
-            <h2 id="settingsTitle" class="section-title">Aviso diario y AEMET</h2>
+            <h2 id="settingsTitle" class="section-title">Avisos y AEMET</h2>
             <p class="section-subtitle">El gato te avisa a la hora que elijas</p>
           </div>
         </div>
@@ -369,6 +391,11 @@
             <input type="time" id="dailyNotifyTime" value="07:30" />
           </label>
           <p class="settings-note" id="dailyNotifyNote"></p>
+          <label class="settings-row">
+            <span>Aviso de lluvia en la próxima hora</span>
+            <input type="checkbox" id="rainAlertToggle" />
+          </label>
+          <p class="settings-note" id="rainAlertNote"></p>
           <label class="settings-row settings-row-wide">
             <span>Clave AEMET</span>
             <input type="password" id="aemetKeyInput" placeholder="Pega aquí tu clave de AEMET OpenData" autocomplete="off" />
@@ -388,6 +415,8 @@
       <p>
         Datos meteorológicos y de calidad del aire por
         <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+        · Radar por
+        <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer</a>
         · Avisos oficiales de
         <a href="https://www.aemet.es/" target="_blank" rel="noopener noreferrer">AEMET</a>.
       </p>

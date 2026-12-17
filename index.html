@@ -167,17 +167,6 @@
         <div class="tt-grid" id="todayTomorrow"></div>
       </section>
 
-      <!-- 2b. Lluvia en la próxima hora -->
-      <section id="lluvia" class="extra-section glass-panel" aria-labelledby="rainTitle">
-        <div class="section-header">
-          <div>
-            <h2 id="rainTitle" class="section-title">Lluvia en la próxima hora</h2>
-            <p class="section-subtitle" id="rainHourSummary">Consultando los próximos 60 minutos…</p>
-          </div>
-        </div>
-        <div class="rain-hour" id="rainHourBars" aria-hidden="true"></div>
-      </section>
-
       <!-- 3. Pronóstico por horas con SELECTOR INTERACTIVO (Temperatura / Lluvia / Viento / Nubes / UV) -->
       <section id="horas" class="hourly-section hourly-open" aria-labelledby="hourlyTitle">
         <div class="section-header-row">
@@ -380,11 +369,6 @@
             <input type="time" id="dailyNotifyTime" value="07:30" />
           </label>
           <p class="settings-note" id="dailyNotifyNote"></p>
-          <label class="settings-row">
-            <span>Aviso de lluvia en la próxima hora</span>
-            <input type="checkbox" id="rainAlertToggle" />
-          </label>
-          <p class="settings-note" id="rainAlertNote"></p>
           <label class="settings-row settings-row-wide">
             <span>Clave AEMET</span>
             <input type="password" id="aemetKeyInput" placeholder="Pega aquí tu clave de AEMET OpenData" autocomplete="off" />

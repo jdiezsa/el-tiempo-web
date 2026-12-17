@@ -1153,14 +1153,10 @@
       const res = await fetch(
         `https://api.open-meteo.com/v1/forecast?latitude=${city.latitude}&longitude=${city.longitude}&minutely_15=precipitation&forecast_minutely_15=9&timezone=auto`
       );
-      if (!res.ok) {
-        if (extras) extras.setRainSeries([], []);
-        return;
-      }
+      if (!res.ok) return;
       const m15 = (await res.json()).minutely_15;
       const rain = m15.precipitation;
       if (state.currentCity.id !== city.id) return;
-      if (extras) extras.setRainSeries(m15.time, rain);
       const i = rain.findIndex((mm) => mm >= 0.1);
       let text = "Sin lluvia en las próximas 2 horas";
       if (i === 0) text = "Lluvia ahora";
@@ -1171,7 +1167,6 @@
       if (extras && i >= 0) extras.setRainSoon(i * 15);
     } catch (_e) {
       // Sin datos: la línea se queda oculta
-      if (extras && state.currentCity.id === city.id) extras.setRainSeries([], []);
     }
   }
 
@@ -1522,7 +1517,6 @@
         service,
         codes,
         escapeHtml,
-        refreshRain: () => updateRainSoon(state.currentCity),
       });
     }
     loadCityWeather(state.currentCity);

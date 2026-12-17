@@ -8,7 +8,6 @@
     notify: "weather_app_notify",
     notifySent: "weather_app_notify_sent",
     aemetKey: "weather_app_aemet_key",
-    rainAlert: "weather_app_rain_alert",
   };
   const SETTINGS_CACHE = "gatiempo-ajustes";
   const SETTINGS_URL = "./__ajustes__.json";
@@ -65,7 +64,6 @@
   }
   const esc = (s) => (ctx ? ctx.escapeHtml(s) : String(s));
   const mm = (v) => Number(v).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const mm1 = (v) => Number(v).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const hhmm = (iso) => (String(iso).split("T")[1] || "").slice(0, 5);
   const fmtT = (c) => ctx.service.formatTemp(c, ctx.getState().unit);
 
@@ -495,7 +493,6 @@
     const st = ctx.getState();
     const body = JSON.stringify({
       ...notifySettings(),
-      rainAlert: rainAlertSettings().enabled,
       city: st.currentCity ? { name: st.currentCity.name, latitude: st.currentCity.latitude, longitude: st.currentCity.longitude } : null,
       lastSent: load(KEYS.notifySent, ""),
     });
@@ -709,98 +706,6 @@
   }
 
 
-  /* ---------- 6. Lluvia en la próxima hora ---------- */
-  let rainSeries = null; // { times, mm }
-  let rainTimer = null;
-
-  function rainAlertSettings() {
-    return load(KEYS.rainAlert, { enabled: false, lastAt: 0 });
-  }
-
-  function setRainSeries(times, mm) {
-    rainSeries = { times: times || [], mm: (mm || []).map((v) => Number(v) || 0) };
-    renderRainHour();
-    maybeRainNotify();
-  }
-
-  function renderRainHour() {
-    if (!el.rainHourBars) return;
-    const st = ctx.getState();
-    if (!rainSeries || !rainSeries.mm.length) {
-      el.rainHourBars.innerHTML = "";
-      el.rainHourSummary.textContent = st.demoMode ? "En modo demo no hay datos minuto a minuto" : "Sin datos de los próximos 60 minutos";
-      return;
-    }
-    const n = Math.min(5, rainSeries.mm.length); // ahora + 4 cuartos de hora
-    const mm = rainSeries.mm.slice(0, n);
-    const t = rainSeries.times.slice(0, n).map(hhmm);
-    const wet = (v) => v >= 0.1;
-    const first = mm.findIndex(wet);
-    let summary;
-    if (first < 0) summary = "Sin lluvia en la próxima hora";
-    else if (first === 0) {
-      const stop = mm.findIndex((v) => !wet(v));
-      summary = stop < 0 ? "Llueve ahora y seguirá toda la hora" : `Llueve ahora. Para hacia las ${t[stop]}`;
-    } else {
-      const total = mm.reduce((a, b) => a + b, 0);
-      summary = `Empieza a llover hacia las ${t[first]} (${mm1(total)} mm en la hora)`;
-    }
-    el.rainHourSummary.textContent = summary;
-    const max = Math.max(1, ...mm);
-    el.rainHourBars.innerHTML = mm
-      .map((v, i) => {
-        const h = wet(v) ? Math.max(12, Math.round((v / max) * 100)) : 4;
-        return `<div class="rain-q ${wet(v) ? "wet" : ""}">
-          <span class="rain-q-mm">${wet(v) ? mm1(v) : ""}</span>
-          <span class="rain-q-bar"><span style="height:${h}%"></span></span>
-          <span class="rain-q-time">${i === 0 ? "Ahora" : esc(t[i])}</span>
-        </div>`;
-      })
-      .join("");
-  }
-
-  async function maybeRainNotify() {
-    const cfg = rainAlertSettings();
-    if (!cfg.enabled || !rainSeries || !("Notification" in global) || Notification.permission !== "granted") return;
-    const mm = rainSeries.mm.slice(0, 5);
-    if (mm[0] >= 0.1) return; // ya llueve: no avisamos
-    const i = mm.findIndex((v) => v >= 0.1);
-    if (i < 1) return;
-    if (Date.now() - (cfg.lastAt || 0) < 2 * 60 * 60 * 1000) return; // como mucho, un aviso cada 2 h
-    save(KEYS.rainAlert, { ...cfg, lastAt: Date.now() });
-    const st = ctx.getState();
-    const opts = { body: `Miau. Lluvia en unos ${i * 15} min. ${jokeFor("rainSoon", new Date().toISOString().slice(0, 10))}`, icon: "icons/icon-192.png", tag: "aviso-lluvia" };
-    try {
-      const reg = await navigator.serviceWorker?.getRegistration();
-      if (reg) await reg.showNotification(`Gatiempo · ${st.currentCity.name}`, opts);
-      else new Notification(`Gatiempo · ${st.currentCity.name}`, opts);
-    } catch (_e) { /* el navegador no deja */ }
-  }
-
-  async function onRainAlertChange() {
-    const cfg = { ...rainAlertSettings(), enabled: el.rainAlertToggle.checked };
-    if (cfg.enabled && "Notification" in global && Notification.permission === "default") {
-      if ((await Notification.requestPermission()) !== "granted") cfg.enabled = false;
-    }
-    save(KEYS.rainAlert, cfg);
-    await writeSettingsForWorker();
-    try {
-      const reg = await navigator.serviceWorker?.getRegistration();
-      if (reg && "periodicSync" in reg && cfg.enabled) await reg.periodicSync.register("aviso-diario", { minInterval: 60 * 60 * 1000 });
-    } catch (_e) { /* nada */ }
-    renderRainAlertNote();
-    maybeRainNotify();
-  }
-
-  function renderRainAlertNote() {
-    if (!el.rainAlertToggle) return;
-    const cfg = rainAlertSettings();
-    el.rainAlertToggle.checked = cfg.enabled;
-    el.rainAlertNote.textContent = cfg.enabled
-      ? "Te aviso si va a empezar a llover en los próximos 60 minutos. Con la app abierta lo miro cada 10 minutos."
-      : "Apagado.";
-  }
-
   /* ---------- Arranque ---------- */
   function init(context) {
     ctx = context;
@@ -809,8 +714,6 @@
       ["escapeList", "escapeList"], ["escapeSubtitle", "escapeSubtitle"], ["refreshEscapeBtn", "refreshEscapeBtn"],
       ["diaryTable", "diaryTable"], ["diarySubtitle", "diarySubtitle"], ["diaryYearAgo", "diaryYearAgo"], ["diaryExportBtn", "diaryExportBtn"],
       ["notifyToggle", "dailyNotifyToggle"], ["notifyTime", "dailyNotifyTime"], ["notifyNote", "dailyNotifyNote"],
-      ["rainHourBars", "rainHourBars"], ["rainHourSummary", "rainHourSummary"],
-      ["rainAlertToggle", "rainAlertToggle"], ["rainAlertNote", "rainAlertNote"],
       ["aemetKeyInput", "aemetKeyInput"], ["aemetKeySaveBtn", "aemetKeySaveBtn"], ["aemetNote", "aemetKeyNote"],
     ].forEach(([k, id]) => (el[k] = document.getElementById(id)));
 
@@ -827,16 +730,10 @@
       renderAemet();
     });
 
-    el.rainAlertToggle?.addEventListener("change", onRainAlertChange);
     renderNotifyNote();
-    renderRainAlertNote();
     renderAemetNote();
     setInterval(checkNotifyTime, 30 * 1000);
-    // Lluvia minuto a minuto: cada 10 min con la app abierta
-    clearInterval(rainTimer);
-    rainTimer = setInterval(() => {
-      if (!document.hidden && ctx.refreshRain) ctx.refreshRain();
-    }, 10 * 60 * 1000);
+
   }
 
   function update() {
@@ -847,14 +744,12 @@
     renderDiary();
     renderEscape(false);
     renderAemet();
-    if (st.demoMode) { rainSeries = null; renderRainHour(); }
     checkNotifyTime();
   }
 
   WeatherApp.extras = {
     init,
     update,
-    setRainSeries,
     setRainSoon(min) {
       const st = ctx && ctx.getState();
       if (st && st.weather) renderNarration(st.weather, min);

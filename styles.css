@@ -1886,12 +1886,4 @@ html { scroll-behavior: smooth; }
 /* Evita que el margen del bocadillo se salga del bloque y deja sitio al gato debajo */
 .hero-main.hero-compact { display: flow-root; }
 
-/* Lluvia: próxima hora */
-.rain-hour { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 0; }
-.rain-q { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.rain-q-mm { font-size: 0.72rem; font-weight: 700; min-height: 1em; color: #7dd3fc; }
-.rain-q-bar { position: relative; width: 100%; height: 46px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-.rain-q-bar span { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.25); border-radius: 6px 6px 0 0; }
-.rain-q.wet .rain-q-bar span { background: linear-gradient(180deg, #38bdf8, #1d4ed8); }
-.rain-q-time { font-size: 0.74rem; color: var(--text-muted); }
 

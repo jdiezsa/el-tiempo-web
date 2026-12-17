@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Tiempo en España</title>
-  <meta name="description" content="Tiempo en España: previsión por horas (48 h) y a 16 días, lluvia en las próximas 2 horas, avisos de viento y calidad del aire." />
+  <title>Gatiempo</title>
+  <meta name="description" content="Gatiempo: el gato te cuenta el día. Previsión por horas y a 16 días, avisos de AEMET, escapadas de finde y tu diario del tiempo." />
   <meta name="theme-color" content="#0b6fc2" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Tiempo España" />
+  <meta name="apple-mobile-web-app-title" content="Gatiempo" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -118,6 +118,7 @@
         </div>
 
         <p id="windAlert" class="wind-alert hidden" role="status"></p>
+        <div id="aemetAlerts" class="aemet-alerts hidden" role="status"></div>
 
         <div class="hero-main hero-compact">
           <div class="hero-row">
@@ -152,6 +153,7 @@
             <p id="yesterdayCompareLine" class="yesterday-line hidden"></p>
             <p id="rainSoonLine" class="rain-soon hidden"></p>
           </div>
+          <p id="catNarration" class="cat-narration" aria-live="polite"></p>
           <div class="cat-track" id="catTrack">
             <button type="button" id="weatherCat" class="weather-cat" aria-label="Gato del tiempo. Tócalo.">
               <span class="cat-bubble" aria-live="polite"></span>
@@ -209,16 +211,7 @@
         <div class="life-grid" id="lifeGrid"></div>
       </section>
 
-      <!-- 8. Ventana perfecta hoy (Deporte, Ropa, Foto dorada, Estrellas) -->
-      <section class="windows-section glass-panel" aria-labelledby="windowsTitle">
-        <div class="section-header">
-          <div>
-            <h2 id="windowsTitle" class="section-title">Tu ventana perfecta hoy</h2>
-            <p class="section-subtitle">Mejores franjas calculadas según el pronóstico horario real</p>
-          </div>
-        </div>
-        <div class="windows-grid" id="windowsGrid"></div>
-      </section>
+      
 
       <!-- 9. Detalles y Calidad del Aire -->
       <section class="details-section glass-panel" aria-label="Condiciones detalladas y calidad del aire">
@@ -323,33 +316,68 @@
         </div>
         <div class="duel-list" id="duelList"></div>
       </section>
-      <!-- 11. Mapa meteorológico interactivo (Nubes / Lluvia / Viento / Temperatura) -->
-      <section id="mapa" class="radar-section glass-panel" aria-labelledby="radarTitle">
+      
+
+      <!-- 11. ¿Adónde me escapo el finde? -->
+      <section id="escapada" class="extra-section glass-panel" aria-labelledby="escapeTitle">
         <div class="section-header-row">
           <div>
-            <h2 id="radarTitle" class="section-title">Mapa meteorológico en vivo</h2>
-            <p class="section-subtitle" id="radarSubtitle">Capa de nubes en tiempo real sobre tu zona</p>
+            <h2 id="escapeTitle" class="section-title">¿Adónde me escapo el finde?</h2>
+            <p class="section-subtitle" id="escapeSubtitle">5 destinos a menos de 3 h en coche</p>
           </div>
+          <button type="button" id="refreshEscapeBtn" class="action-btn">
+            <span aria-hidden="true">🚗</span>
+            <span>Buscar</span>
+          </button>
+        </div>
+        <div class="escape-list" id="escapeList"></div>
+      </section>
 
-          <div class="segmented-control" id="mapLayerSelector" role="tablist" aria-label="Capa del mapa meteorológico">
-            <button type="button" class="seg-btn active" data-map-layer="clouds" role="tab" aria-selected="true">☁️ Nubes</button>
-            <button type="button" class="seg-btn" data-map-layer="rain" role="tab" aria-selected="false">🌧️ Lluvia</button>
-            <button type="button" class="seg-btn" data-map-layer="wind" role="tab" aria-selected="false">💨 Viento</button>
-            <button type="button" class="seg-btn" data-map-layer="temp" role="tab" aria-selected="false">🌡️ Temp</button>
+      <!-- 12. Diario del tiempo -->
+      <section id="diario" class="extra-section glass-panel" aria-labelledby="diaryTitle">
+        <div class="section-header-row">
+          <div>
+            <h2 id="diaryTitle" class="section-title">Diario del tiempo</h2>
+            <p class="section-subtitle" id="diarySubtitle">Se guarda en este móvil, día a día</p>
+          </div>
+          <button type="button" id="diaryExportBtn" class="action-btn">
+            <span aria-hidden="true">⬇️</span>
+            <span>CSV</span>
+          </button>
+        </div>
+        <p class="diary-yearago" id="diaryYearAgo"></p>
+        <div class="diary-table-wrap">
+          <table class="diary-table" id="diaryTable"></table>
+        </div>
+      </section>
+
+      <!-- 13. Ajustes: aviso diario y AEMET -->
+      <section id="ajustes" class="extra-section glass-panel" aria-labelledby="settingsTitle">
+        <div class="section-header">
+          <div>
+            <h2 id="settingsTitle" class="section-title">Aviso diario y AEMET</h2>
+            <p class="section-subtitle">El gato te avisa a la hora que elijas</p>
           </div>
         </div>
-
-        <div class="radar-frame-wrap">
-          <iframe
-            id="windyMapFrame"
-            class="radar-iframe"
-            title="Mapa meteorológico interactivo"
-            loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade"
-          ></iframe>
-          <div id="radarOfflineNote" class="radar-offline hidden">
-            <p>Mapa interactivo disponible con conexión a internet.</p>
+        <div class="settings-grid">
+          <label class="settings-row">
+            <span>Aviso diario</span>
+            <input type="checkbox" id="dailyNotifyToggle" />
+          </label>
+          <label class="settings-row">
+            <span>Hora</span>
+            <input type="time" id="dailyNotifyTime" value="07:30" />
+          </label>
+          <p class="settings-note" id="dailyNotifyNote"></p>
+          <label class="settings-row settings-row-wide">
+            <span>Clave AEMET</span>
+            <input type="password" id="aemetKeyInput" placeholder="Pega aquí tu clave de AEMET OpenData" autocomplete="off" />
+          </label>
+          <div class="settings-actions">
+            <button type="button" id="aemetKeySaveBtn" class="action-btn">Guardar clave</button>
+            <a class="settings-link" href="https://opendata.aemet.es/centrodedescargas/altaUsuario" target="_blank" rel="noopener noreferrer">Pedir clave gratis</a>
           </div>
+          <p class="settings-note" id="aemetKeyNote"></p>
         </div>
       </section>
 
@@ -360,8 +388,8 @@
       <p>
         Datos meteorológicos y de calidad del aire por
         <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
-        · Mapa interactivo por
-        <a href="https://www.windy.com/" target="_blank" rel="noopener noreferrer">Windy</a>.
+        · Avisos oficiales de
+        <a href="https://www.aemet.es/" target="_blank" rel="noopener noreferrer">AEMET</a>.
       </p>
     </footer>
   </div>
@@ -370,6 +398,7 @@
   <script defer src="js/weatherService.js"></script>
   <script defer src="js/ambientAudio.js"></script>
   <script defer src="js/weatherCat.js"></script>
+  <script defer src="js/extras.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

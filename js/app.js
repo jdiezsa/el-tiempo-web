@@ -2,6 +2,7 @@
   const WeatherApp = (global.WeatherApp = global.WeatherApp || {});
   const { codes, service, audio } = WeatherApp;
   const cat = WeatherApp.cat ? WeatherApp.cat.create(document.getElementById("weatherCat")) : null;
+  const extras = WeatherApp.extras || null;
 
   const STORAGE_KEYS = {
     unit: "weather_app_unit",
@@ -9,7 +10,6 @@
     lastCity: "weather_app_last_city",
     demoMode: "weather_app_demo_mode",
     hourlyMetric: "weather_app_hourly_metric",
-    mapLayer: "weather_app_map_layer",
   };
 
   const DEFAULT_FAVORITES = [
@@ -75,20 +75,12 @@
     },
   };
 
-  const MAP_LAYER_SUBTITLES = {
-    clouds: "Capa de nubes en tiempo real sobre tu zona",
-    rain: "Radar de lluvia y precipitaciones en vivo",
-    wind: "Corrientes y ráfagas de viento en superficie",
-    temp: "Mapa térmico en tiempo real",
-  };
-
   const state = {
     unit: loadStorage(STORAGE_KEYS.unit, "C"),
     favorites: loadStorage(STORAGE_KEYS.favorites, DEFAULT_FAVORITES),
     currentCity: loadStorage(STORAGE_KEYS.lastCity, DEFAULT_FAVORITES[0]),
     demoMode: loadStorage(STORAGE_KEYS.demoMode, false),
     hourlyMetric: loadStorage(STORAGE_KEYS.hourlyMetric, "temp"),
-    mapLayer: loadStorage(STORAGE_KEYS.mapLayer, "clouds"),
     weather: null,
     airQuality: null,
     expandedDayIndex: 0,
@@ -163,15 +155,9 @@
     el.windAlert = document.getElementById("windAlert");
     el.todayTomorrow = document.getElementById("todayTomorrow");
     el.lifeGrid = document.getElementById("lifeGrid");
-    el.windowsGrid = document.getElementById("windowsGrid");
     el.refreshDuelBtn = document.getElementById("refreshDuelBtn");
     el.duelWinnerSubtitle = document.getElementById("duelWinnerSubtitle");
     el.duelList = document.getElementById("duelList");
-
-    el.mapLayerSelector = document.getElementById("mapLayerSelector");
-    el.radarSubtitle = document.getElementById("radarSubtitle");
-    el.windyMapFrame = document.getElementById("windyMapFrame");
-    el.radarOfflineNote = document.getElementById("radarOfflineNote");
 
     el.aqiBadge = document.getElementById("aqiBadge");
     el.aqiValue = document.getElementById("aqiValue");
@@ -489,12 +475,6 @@
 
     el.hourlyLayerSelector.querySelectorAll(".seg-btn").forEach((btn) => {
       const isSelected = btn.dataset.hourlyMetric === state.hourlyMetric;
-      btn.classList.toggle("active", isSelected);
-      btn.setAttribute("aria-selected", String(isSelected));
-    });
-
-    el.mapLayerSelector.querySelectorAll(".seg-btn").forEach((btn) => {
-      const isSelected = btn.dataset.mapLayer === state.mapLayer;
       btn.classList.toggle("active", isSelected);
       btn.setAttribute("aria-selected", String(isSelected));
     });
@@ -835,38 +815,6 @@
     el.hourlyStrip.scrollLeft = prevScroll;
   }
 
-  function renderWeatherMap() {
-    el.radarSubtitle.textContent =
-      MAP_LAYER_SUBTITLES[state.mapLayer] || MAP_LAYER_SUBTITLES.clouds;
-
-    if (!navigator.onLine) {
-      el.radarOfflineNote.classList.remove("hidden");
-      return;
-    }
-
-    el.radarOfflineNote.classList.add("hidden");
-    const params = new URLSearchParams({
-      type: "map",
-      location: "coordinates",
-      lat: Number(state.currentCity.latitude).toFixed(3),
-      lon: Number(state.currentCity.longitude).toFixed(3),
-      zoom: "7",
-      overlay: state.mapLayer,
-      product: "ecmwf",
-      level: "surface",
-      metricTemp: state.unit === "F" ? "degF" : "degC",
-      metricWind: state.unit === "F" ? "mph" : "km/h",
-      metricRain: "mm",
-      marker: "true",
-      message: "false",
-    });
-
-    const nextSrc = `https://embed.windy.com/embed.html?${params.toString()}`;
-    if (el.windyMapFrame.getAttribute("src") !== nextSrc) {
-      el.windyMapFrame.setAttribute("src", nextSrc);
-    }
-  }
-
   function formatDayName(isoDay, index) {
     if (index === 0) return "Hoy";
     if (index === 1) return "Mañana";
@@ -1120,52 +1068,6 @@
     });
   }
 
-  function renderActivityWindows(weather) {
-    if (!el.windowsGrid) return;
-    const win = service.buildActivityWindows(weather);
-    const cards = [
-      {
-        title: "🏃 Deporte / Paseo",
-        badge: `${win.sport.score}/10`,
-        time: win.sport.timeRange,
-        note: win.sport.note,
-      },
-      {
-        title: "🧺 Tender la ropa",
-        badge: win.laundry.badge,
-        time: win.laundry.window,
-        note: win.laundry.note,
-      },
-      {
-        title: "📸 Hora dorada",
-        badge: win.photo.badge,
-        time: win.photo.window,
-        note: win.photo.note,
-      },
-      {
-        title: "🔭 Cielo nocturno",
-        badge: win.stars.badge,
-        time: win.stars.window,
-        note: win.stars.note,
-      },
-    ];
-
-    el.windowsGrid.innerHTML = cards
-      .map(
-        (c) => `
-        <article class="window-card">
-          <div class="window-top">
-            <span class="window-title">${escapeHtml(c.title)}</span>
-            <span class="window-badge">${escapeHtml(c.badge)}</span>
-          </div>
-          <p class="window-time">${escapeHtml(c.time)}</p>
-          <p class="window-note">${escapeHtml(c.note)}</p>
-        </article>
-      `
-      )
-      .join("");
-  }
-
   let duelRequestCounter = 0;
   async function renderFavoritesDuel() {
     if (!el.duelList) return;
@@ -1236,10 +1138,9 @@
     renderTodayTomorrow(state.weather);
     renderLifeIndices(state.weather, state.airQuality);
     renderHourlyForecast(state.weather);
-    renderActivityWindows(state.weather);
     renderDailyForecast(state.weather);
-    renderWeatherMap();
     renderFavoritesDuel();
+    if (extras) extras.update();
   }
 
   // Aviso de lluvia en las próximas 2 horas; el gato saca el paraguas si hay lluvia
@@ -1262,6 +1163,7 @@
       line.textContent = text;
       line.className = `rain-soon ${i === 0 ? "rain-now" : i > 0 ? "rain-later" : "rain-none"}`;
       if (cat) cat.setRainSoon(i >= 0 ? i * 15 : null);
+      if (extras && i >= 0) extras.setRainSoon(i * 15);
     } catch (_e) {
       // Sin datos: la línea se queda oculta
     }
@@ -1564,15 +1466,6 @@
       if (state.weather) renderHourlyForecast(state.weather);
     });
 
-    el.mapLayerSelector.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-map-layer]");
-      if (!btn) return;
-      state.mapLayer = btn.dataset.mapLayer;
-      saveStorage(STORAGE_KEYS.mapLayer, state.mapLayer);
-      syncTopbarControls();
-      renderWeatherMap();
-    });
-
     const toggleFeels = (feels) => {
       state.showFeels = typeof feels === "boolean" ? feels : !state.showFeels;
       if (state.weather) renderCurrentWeather(state.weather, state.airQuality);
@@ -1616,6 +1509,7 @@
     bindEvents();
     setupTabbar();
     registerServiceWorker();
+    if (extras) extras.init({ getState: () => state, cat, service, codes, escapeHtml });
     loadCityWeather(state.currentCity);
   }
 

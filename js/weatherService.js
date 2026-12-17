@@ -426,6 +426,7 @@
               weather_code: data.daily.weather_code[yIdx],
               max: data.daily.temperature_2m_max[yIdx],
               min: data.daily.temperature_2m_min[yIdx],
+              rain: data.daily.precipitation_sum ? data.daily.precipitation_sum[yIdx] : null,
             }
           : null;
       const slicedDaily = {};

@@ -197,6 +197,8 @@
     let look = "cloud";
     let bubbleTimer = null;
     let x = 0;
+    let narration = "";
+    let taps = 0;
 
     function apply() {
       // La nieve manda; si no, cualquier lluvia en 2 horas saca el paraguas.
@@ -207,6 +209,8 @@
     }
 
     function phrase() {
+      // Primer toque (y cada dos): el resumen del día. Entre medias, una frase suelta.
+      if (narration && taps++ % 2 === 0) return narration;
       if (look === "rain" && rainSoonMin > 0 && themeToLook(theme) !== "rain") {
         return `¡Miau! Lluvia en unos ${rainSoonMin} min. Coge paraguas.`;
       }
@@ -219,7 +223,7 @@
       bubble.classList.toggle("right", x > track.clientWidth / 2);
       bubble.classList.add("show");
       clearTimeout(bubbleTimer);
-      bubbleTimer = setTimeout(() => bubble.classList.remove("show"), 2800);
+      bubbleTimer = setTimeout(() => bubble.classList.remove("show"), bubble.textContent.length > 60 ? 6000 : 2800);
       if (!reduceMotion) {
         jumper.classList.remove("jump");
         void jumper.offsetWidth;
@@ -279,6 +283,7 @@
     apply();
     return {
       setTheme(t) { theme = t || theme; apply(); },
+      setNarration(text) { narration = text || ""; },
       setRainSoon(min) { rainSoonMin = typeof min === "number" ? min : null; apply(); },
     };
   }

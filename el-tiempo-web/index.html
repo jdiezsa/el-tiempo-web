@@ -83,28 +83,6 @@
 
     <!-- Contenido principal: LO MÁS IMPORTANTE PRIMERO -->
     <main id="mainContent" class="dashboard-grid">
-      <!-- 2. Pronóstico por horas con SELECTOR INTERACTIVO (Temperatura / Lluvia / Viento / Nubes / UV) -->
-      <section class="hourly-section glass-panel" aria-labelledby="hourlyTitle">
-        <div class="section-header-row">
-          <div>
-            <h2 id="hourlyTitle" class="section-title">Pronóstico por horas</h2>
-            <p class="section-subtitle" id="hourlyMetricSubtitle">Evolución de temperatura (próximas 24 h)</p>
-          </div>
-
-          <div class="segmented-control" id="hourlyLayerSelector" role="tablist" aria-label="Capa del pronóstico por horas">
-            <button type="button" class="seg-btn active" data-hourly-metric="temp" role="tab" aria-selected="true">Temp</button>
-            <button type="button" class="seg-btn" data-hourly-metric="rain" role="tab" aria-selected="false">Lluvia</button>
-            <button type="button" class="seg-btn" data-hourly-metric="wind" role="tab" aria-selected="false">Viento</button>
-            <button type="button" class="seg-btn" data-hourly-metric="clouds" role="tab" aria-selected="false">Nubes</button>
-            <button type="button" class="seg-btn" data-hourly-metric="uv" role="tab" aria-selected="false">UV</button>
-          </div>
-        </div>
-
-        <div class="hourly-chart-wrapper" id="hourlyChartContainer" aria-label="Gráfica meteorológica por horas"></div>
-
-        <div class="hourly-strip" id="hourlyStrip" role="list"></div>
-      </section>
-
       <!-- 1. Hero principal estilo App Tiempo -->
       <section class="current-hero glass-panel" aria-labelledby="currentCityName">
         <div class="hero-top">

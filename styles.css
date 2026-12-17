@@ -1764,24 +1764,3 @@ html { scroll-behavior: smooth; }
 .hero-compact .cat-bubble.show,
 .hero-compact .cat-bubble.right.show { transform: translate(0, 0); }
 
-/* Índices de vida diaria arriba, justo tras la cabecera */
-.life-section.life-top {
-  padding: 4px 6px 6px;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  text-shadow: 0 2px 12px rgba(2, 6, 23, 0.55);
-}
-.life-top .section-header { margin-bottom: 8px; }
-.life-top .section-title { font-size: 1rem; }
-.life-top .life-grid { gap: 6px; }
-.life-top .life-item { padding: 8px 2px; background: rgba(255, 255, 255, 0.1); border-radius: 12px; }
-.life-top .life-icon { font-size: 1.2rem; }
-.life-top .life-value { font-size: 0.78rem; line-height: 1.2; }
-.life-top .life-title { font-size: 0.64rem; }
-
-/* Pantalla ancha: índices a la derecha de la información del tiempo */
-@media (min-width: 961px) {
-  #ahora { grid-column: 1; }
-  .life-section.life-top { grid-column: 2; align-self: center; }
-}

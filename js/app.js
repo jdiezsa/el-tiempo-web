@@ -92,6 +92,7 @@
     weather: null,
     airQuality: null,
     expandedDayIndex: 0,
+    showFeels: false,
     searchResults: [],
     activeSearchIndex: -1,
     isLoading: false,
@@ -165,6 +166,7 @@
     el.dailyList = document.getElementById("dailyList");
     el.dailyDetail = document.getElementById("dailyDetail");
     el.heroStats = document.getElementById("heroStats");
+    el.windAlert = document.getElementById("windAlert");
     el.todayTomorrow = document.getElementById("todayTomorrow");
     el.lifeGrid = document.getElementById("lifeGrid");
     el.windowsGrid = document.getElementById("windowsGrid");
@@ -547,6 +549,31 @@
     return exactIdx >= 0 ? exactIdx : 0;
   }
 
+  // Aviso de viento estimado con las rachas previstas (no es un aviso oficial)
+  function renderWindAlert(weather) {
+    if (!el.windAlert) return;
+    const { hourly, current } = weather;
+    const gusts = hourly.wind_gusts_10m || [];
+    const start = findCurrentHourIndex(hourly.time, current.time);
+    let max = 0;
+    let at = -1;
+    for (let i = start; i < Math.min(gusts.length, start + 24); i++) {
+      if (Number(gusts[i]) > max) {
+        max = Number(gusts[i]);
+        at = i;
+      }
+    }
+    if (max < 60 || at < 0) {
+      el.windAlert.className = "wind-alert hidden";
+      el.windAlert.textContent = "";
+      return;
+    }
+    const level = max >= 100 ? "rojo" : max >= 80 ? "naranja" : "amarillo";
+    const when = at === start ? "ahora" : `hacia las ${extractTimeHHMM(hourly.time[at])}`;
+    el.windAlert.className = `wind-alert level-${level}`;
+    el.windAlert.textContent = `⚠️ Aviso de viento (estimado): rachas de hasta ${service.formatWind(max, state.unit)} ${when}`;
+  }
+
   function renderCurrentWeather(weather, airQuality) {
     const { current, hourly, daily } = weather;
     const isDay = Boolean(current.is_day);
@@ -565,7 +592,14 @@
     el.currentDateTime.textContent = formatLocalDateTime(current.time);
 
     el.currentWeatherIcon.innerHTML = codes.getWeatherIconSvg(current.weather_code, isDay, 88);
-    el.currentTemp.textContent = service.formatTemp(current.temperature_2m, state.unit, false);
+    const shownTemp = state.showFeels ? current.apparent_temperature ?? current.temperature_2m : current.temperature_2m;
+    el.currentTemp.textContent = service.formatTemp(shownTemp, state.unit, false);
+    document.querySelectorAll(".temp-mode-btn").forEach((b) => {
+      const on = (b.dataset.tempMode === "feels") === state.showFeels;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    renderWindAlert(weather);
     el.currentTempUnit.textContent = `°${state.unit}`;
     el.currentConditionText.textContent = meta.label;
 
@@ -774,6 +808,7 @@
         label: isNow ? "Ahora" : hhmm,
         isNow,
         tempC: hourly.temperature_2m[i],
+        feelsC: hourly.apparent_temperature ? hourly.apparent_temperature[i] : null,
         rainProb: hourly.precipitation_probability ? hourly.precipitation_probability[i] : 0,
         windKmh: hourly.wind_speed_10m ? hourly.wind_speed_10m[i] : current.wind_speed_10m,
         clouds: hourly.cloud_cover ? hourly.cloud_cover[i] : current.cloud_cover,
@@ -802,6 +837,11 @@
             ${codes.getWeatherIconSvg(h.code, h.isDay, 34)}
             <span class="hour-sub">${escapeHtml(subText)}</span>
             <span class="hour-temp">${escapeHtml(reading.display)}</span>
+            ${
+              h.feelsC !== null && h.feelsC !== undefined
+                ? `<span class="hour-feels">Sens. ${escapeHtml(service.formatTemp(h.feelsC, state.unit))}</span>`
+                : ""
+            }
           </article>
         `;
       })
@@ -862,48 +902,92 @@
     return name.replace(".", "");
   }
 
-  // 16 días en columnas, con línea de máximas y de mínimas
+  // Cielo de noche de un día: lo peor entre las 21:00 y las 05:00 siguientes
+  function nightCodeFor(weather, isoDay) {
+    const { hourly } = weather;
+    const [y, m, d] = isoDay.split("-").map(Number);
+    const next = new Date(y, m - 1, d + 1);
+    const nextIso = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`;
+    let code = null;
+    hourly.time.forEach((t, i) => {
+      const hr = Number(t.slice(11, 13));
+      const inNight = (t.startsWith(isoDay) && hr >= 21) || (t.startsWith(nextIso) && hr <= 5);
+      if (inNight && hourly.weather_code[i] !== undefined) {
+        code = code === null ? hourly.weather_code[i] : Math.max(code, hourly.weather_code[i]);
+      }
+    });
+    return code;
+  }
+
+  // 16 días en columnas (más ayer), con línea de máximas y de mínimas
   function renderDailyForecast(weather) {
     const { daily } = weather;
-    const n = daily.time.length;
-    const mins = daily.temperature_2m_min;
-    const maxs = daily.temperature_2m_max;
+    const y = weather.yesterday;
+    const off = y ? 1 : 0;
+    const days = daily.time.map((iso, idx) => ({
+      iso,
+      idx,
+      code: daily.weather_code[idx],
+      max: daily.temperature_2m_max[idx],
+      min: daily.temperature_2m_min[idx],
+      rain: daily.precipitation_probability_max[idx] ?? 0,
+    }));
+    if (y) days.unshift({ iso: y.time, idx: -1, code: y.weather_code, max: y.max, min: y.min, rain: null, past: true });
+
+    const n = days.length;
     const colW = 62;
     const width = n * colW;
     const chartH = 118;
-    const lo = Math.min(...mins);
-    const hi = Math.max(...maxs);
+    const lo = Math.min(...days.map((d) => d.min));
+    const hi = Math.max(...days.map((d) => d.max));
     const span = Math.max(1, hi - lo);
-    const y = (v) => 22 + (1 - (v - lo) / span) * (chartH - 44);
+    const yPos = (v) => 22 + (1 - (v - lo) / span) * (chartH - 44);
     const cx = (i) => i * colW + colW / 2;
-    const sel = Math.min(Math.max(0, state.expandedDayIndex), n - 1);
+    const sel = Math.min(Math.max(0, state.expandedDayIndex), daily.time.length - 1);
 
-    const line = (arr) => arr.map((v, i) => `${i ? "L" : "M"}${cx(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
-    const labels = (arr, color, dy) =>
-      arr
+    const pathFrom = (key, from) =>
+      days
+        .slice(from)
+        .map((d, k) => `${k ? "L" : "M"}${cx(k + from).toFixed(1)} ${yPos(d[key]).toFixed(1)}`)
+        .join(" ");
+    const pastSeg = (key, color) =>
+      off
+        ? `<path d="M${cx(0).toFixed(1)} ${yPos(days[0][key]).toFixed(1)} L${cx(1).toFixed(1)} ${yPos(days[1][key]).toFixed(1)}" fill="none" stroke="${color}" stroke-width="2.2" stroke-dasharray="4 4" opacity="0.7" />`
+        : "";
+    const labels = (key, color, dy) =>
+      days
         .map(
-          (v, i) => `
-        <circle cx="${cx(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" fill="${color}" />
-        <text x="${cx(i).toFixed(1)}" y="${(y(v) + dy).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">${escapeHtml(
-            service.formatTemp(v, state.unit)
+          (d, i) => `
+        <circle cx="${cx(i).toFixed(1)}" cy="${yPos(d[key]).toFixed(1)}" r="3" fill="${color}" opacity="${d.past ? 0.6 : 1}" />
+        <text x="${cx(i).toFixed(1)}" y="${(yPos(d[key]) + dy).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700" opacity="${d.past ? 0.6 : 1}">${escapeHtml(
+            service.formatTemp(d[key], state.unit)
           )}</text>`
         )
         .join("");
 
-    const cols = daily.time
-      .map((isoDay, idx) => {
-        const rainProb = daily.precipitation_probability_max[idx] ?? 0;
-        const meta = codes.getWeatherMeta(daily.weather_code[idx], true);
-        const [, m, d] = isoDay.split("-");
+    const cols = days
+      .map((d) => {
+        const meta = codes.getWeatherMeta(d.code, true);
+        const [, m, dd] = d.iso.split("-");
+        const name = d.past ? "Ayer" : shortDayName(d.iso, d.idx);
+        const selected = !d.past && d.idx === sel;
         return `
-          <button type="button" class="day-col${idx === sel ? " selected" : ""}" data-day-idx="${idx}" aria-pressed="${idx === sel}" aria-label="${escapeHtml(
-            `${formatDayName(isoDay, idx)} ${formatShortDate(isoDay)}: ${meta.label}`
-          )}">
-            <span class="day-col-name">${escapeHtml(shortDayName(isoDay, idx))}</span>
-            <span class="day-col-date">${Number(d)}/${Number(m)}</span>
-            <span class="day-col-icon">${codes.getWeatherIconSvg(daily.weather_code[idx], true, 30)}</span>
-            <span class="day-col-rain">${rainProb > 0 ? `💧${rainProb}%` : "&nbsp;"}</span>
+          <button type="button" class="day-col${selected ? " selected" : ""}${d.past ? " past" : ""}" ${
+          d.past ? "disabled" : `data-day-idx="${d.idx}" aria-pressed="${selected}"`
+        } aria-label="${escapeHtml(`${d.past ? "Ayer" : formatDayName(d.iso, d.idx)} ${formatShortDate(d.iso)}: ${meta.label}`)}">
+            <span class="day-col-name">${escapeHtml(name)}</span>
+            <span class="day-col-date">${Number(dd)}/${Number(m)}</span>
+            <span class="day-col-icon">${codes.getWeatherIconSvg(d.code, true, 30)}</span>
+            <span class="day-col-rain">${d.rain ? `💧${d.rain}%` : "&nbsp;"}</span>
           </button>`;
+      })
+      .join("");
+
+    const nights = days
+      .map((d) => {
+        const nc = nightCodeFor(weather, d.iso);
+        const code = nc === null ? d.code : nc;
+        return `<span class="day-night${d.past ? " past" : ""}" title="${escapeHtml(codes.getWeatherMeta(code, false).label)}">${codes.getWeatherIconSvg(code, false, 26)}</span>`;
       })
       .join("");
 
@@ -912,17 +996,22 @@
       <div class="daily-inner" style="width:${width}px">
         <div class="daily-cols" style="grid-template-columns: repeat(${n}, ${colW}px)">${cols}</div>
         <svg class="daily-chart" width="${width}" height="${chartH}" viewBox="0 0 ${width} ${chartH}" aria-hidden="true">
-          <rect x="${sel * colW}" y="0" width="${colW}" height="${chartH}" rx="10" fill="rgba(255,255,255,0.1)" />
-          <path d="${line(maxs)}" fill="none" stroke="#fb923c" stroke-width="2.4" stroke-linejoin="round" />
-          <path d="${line(mins)}" fill="none" stroke="#60a5fa" stroke-width="2.4" stroke-linejoin="round" />
-          ${labels(maxs, "#fb923c", -9)}
-          ${labels(mins, "#60a5fa", 18)}
+          <rect x="${(sel + off) * colW}" y="0" width="${colW}" height="${chartH}" rx="10" fill="rgba(255,255,255,0.1)" />
+          ${pastSeg("max", "#fb923c")}
+          ${pastSeg("min", "#60a5fa")}
+          <path d="${pathFrom("max", off)}" fill="none" stroke="#fb923c" stroke-width="2.4" stroke-linejoin="round" />
+          <path d="${pathFrom("min", off)}" fill="none" stroke="#60a5fa" stroke-width="2.4" stroke-linejoin="round" />
+          ${labels("max", "#fb923c", -9)}
+          ${labels("min", "#60a5fa", 18)}
         </svg>
-      </div>`;
+        <div class="daily-nights" style="grid-template-columns: repeat(${n}, ${colW}px)" aria-label="Cielo por la noche">${nights}</div>
+      </div>
+      <div class="daily-legend"><span class="lg-day">Arriba: día</span> · <span class="lg-night">abajo: noche</span></div>`;
     el.dailyList.scrollLeft = prevScroll;
 
     const idx = sel;
     const meta = codes.getWeatherMeta(daily.weather_code[idx], true);
+    const nightCode = nightCodeFor(weather, daily.time[idx]);
     const rainSum = daily.precipitation_sum ? daily.precipitation_sum[idx] : 0;
     const windMax = daily.wind_speed_10m_max ? daily.wind_speed_10m_max[idx] : 0;
     const uvMax = daily.uv_index_max ? daily.uv_index_max[idx] : 0;
@@ -931,14 +1020,18 @@
       formatShortDate(daily.time[idx])
     )} · ${escapeHtml(meta.label)}</p>
       <div class="day-details">
-        <div class="day-detail-box"><span>Máx. / Mín.</span>${escapeHtml(service.formatTemp(maxs[idx], state.unit))} / ${escapeHtml(
-      service.formatTemp(mins[idx], state.unit)
+        <div class="day-detail-box"><span>Máx. / Mín.</span>${escapeHtml(service.formatTemp(daily.temperature_2m_max[idx], state.unit))} / ${escapeHtml(
+      service.formatTemp(daily.temperature_2m_min[idx], state.unit)
     )}</div>
+        <div class="day-detail-box"><span>Noche</span>${escapeHtml(
+          codes.getWeatherMeta(nightCode === null ? daily.weather_code[idx] : nightCode, false).label
+        )}</div>
         <div class="day-detail-box"><span>Lluvia</span>${daily.precipitation_probability_max[idx] ?? 0}% · ${Number(rainSum).toFixed(1)} mm</div>
         <div class="day-detail-box"><span>Viento máx.</span>${escapeHtml(service.formatWind(windMax, state.unit))}</div>
         <div class="day-detail-box"><span>UV máx.</span>${Number(uvMax).toFixed(1)}</div>
-        <div class="day-detail-box"><span>Amanecer</span>${escapeHtml(extractTimeHHMM(daily.sunrise[idx]))}</div>
-        <div class="day-detail-box"><span>Atardecer</span>${escapeHtml(extractTimeHHMM(daily.sunset[idx]))}</div>
+        <div class="day-detail-box"><span>Sol</span>${escapeHtml(extractTimeHHMM(daily.sunrise[idx]))} – ${escapeHtml(
+      extractTimeHHMM(daily.sunset[idx])
+    )}</div>
       </div>`;
   }
 
@@ -1492,6 +1585,15 @@
       syncTopbarControls();
       renderWeatherMap();
     });
+
+    const toggleFeels = (feels) => {
+      state.showFeels = typeof feels === "boolean" ? feels : !state.showFeels;
+      if (state.weather) renderCurrentWeather(state.weather, state.airQuality);
+    };
+    document.querySelectorAll(".temp-mode-btn").forEach((b) =>
+      b.addEventListener("click", () => toggleFeels(b.dataset.tempMode === "feels"))
+    );
+    el.currentTemp.addEventListener("click", () => toggleFeels());
 
     el.dailyList.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-day-idx]");

@@ -117,6 +117,8 @@
           </button>
         </div>
 
+        <p id="windAlert" class="wind-alert hidden" role="status"></p>
+
         <div class="hero-main">
           <div class="hero-temp-block">
             <div id="currentWeatherIcon" class="hero-weather-icon" aria-hidden="true"></div>
@@ -124,6 +126,10 @@
               <div class="temp-display">
                 <span id="currentTemp" class="temp-value">--</span>
                 <span id="currentTempUnit" class="temp-unit">°C</span>
+              </div>
+              <div class="temp-mode" role="group" aria-label="Tipo de temperatura">
+                <button type="button" class="temp-mode-btn active" data-temp-mode="real" aria-pressed="true">Real</button>
+                <button type="button" class="temp-mode-btn" data-temp-mode="feels" aria-pressed="false">Sensación</button>
               </div>
               <p id="currentConditionText" class="condition-label">—</p>
               <p class="hero-minmax-line">

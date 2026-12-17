@@ -235,6 +235,8 @@
     const hourlyUv = [];
     const hourlyWind = [];
     const hourlyClouds = [];
+    const hourlyFeels = [];
+    const hourlyGusts = [];
 
     for (let i = -24; i < 48; i++) {
       const d = new Date(now.getTime() + i * 3600 * 1000);
@@ -263,6 +265,8 @@
       hourlyUv.push(dayFlag ? Math.max(1, Math.round(6 * Math.sin(((h - 6) / 13) * Math.PI))) : 0);
       hourlyWind.push(Math.max(2, windVal));
       hourlyClouds.push(Math.min(100, Math.max(0, cloudVal)));
+      hourlyFeels.push(Number((t - 1.2 - Math.max(0, windVal - 15) * 0.15).toFixed(1)));
+      hourlyGusts.push(Math.round(Math.max(2, windVal) * 1.6));
     }
 
     const dailyTime = [];
@@ -329,6 +333,8 @@
         uv_index: hourlyUv,
         wind_speed_10m: hourlyWind,
         cloud_cover: hourlyClouds,
+        apparent_temperature: hourlyFeels,
+        wind_gusts_10m: hourlyGusts,
       },
       daily: {
         time: dailyTime,
@@ -341,6 +347,15 @@
         precipitation_probability_max: dailyRainProb,
         precipitation_sum: dailyRainSum,
         wind_speed_10m_max: dailyWindMax,
+      },
+      yesterday: {
+        time: (() => {
+          const y = new Date(now.getTime() - 86400 * 1000);
+          return `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, "0")}-${String(y.getDate()).padStart(2, "0")}`;
+        })(),
+        weather_code: mainCode,
+        max: Number((baseTemp + 4.6).toFixed(1)),
+        min: Number((baseTemp - 3.8).toFixed(1)),
       },
     };
   }
@@ -376,6 +391,8 @@
         "uv_index",
         "wind_speed_10m",
         "cloud_cover",
+        "apparent_temperature",
+        "wind_gusts_10m",
       ].join(","),
       daily: [
         "weather_code",
@@ -401,6 +418,16 @@
         0,
         (data.daily?.time || []).findIndex((d) => d === currentDate)
       );
+      const yIdx = todayIdx - 1;
+      const yesterday =
+        data.daily && yIdx >= 0
+          ? {
+              time: data.daily.time[yIdx],
+              weather_code: data.daily.weather_code[yIdx],
+              max: data.daily.temperature_2m_max[yIdx],
+              min: data.daily.temperature_2m_min[yIdx],
+            }
+          : null;
       const slicedDaily = {};
       if (data.daily) {
         Object.keys(data.daily).forEach((k) => {
@@ -415,6 +442,7 @@
         current: data.current,
         hourly: data.hourly,
         daily: slicedDaily,
+        yesterday,
       };
     } catch (err) {
       const demo = buildDemoWeather(city);

@@ -1386,3 +1386,10 @@ body.theme-storm .sky-orb-1 {
   50% { color: #4ade80; }
   75% { color: #60a5fa; }
 }
+
+/* Aviso de lluvia con gatitos */
+.rain-soon { font-size: 0.85rem; margin-top: 6px; }
+.rain-soon.hidden { display: none; }
+.gatito { display: inline-block; font-size: 0.7rem; animation: gatito-salto 1.6s ease-in-out infinite; }
+.gatito:last-child { animation-delay: 0.8s; }
+@keyframes gatito-salto { 50% { transform: translateY(-3px); } }

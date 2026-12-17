@@ -1,14 +1,14 @@
 {
-  "name": "El Tiempo — Pronóstico Meteorológico",
-  "short_name": "El Tiempo",
-  "description": "Pronóstico del tiempo en tiempo real por horas y 7 días, con favoritos y geolocalización.",
+  "name": "Tiempo en España",
+  "short_name": "Tiempo España",
+  "description": "Tiempo en España: previsión por horas (48 h) y a 16 días, lluvia en las próximas 2 horas, avisos de viento y calidad del aire.",
   "lang": "es",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#0f172a",
-  "theme_color": "#0284c7",
+  "theme_color": "#0b6fc2",
   "icons": [
     {
       "src": "icons/icon-180.png",

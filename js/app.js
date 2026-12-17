@@ -1248,7 +1248,7 @@
       if (i === 0) text = "Lluvia ahora";
       if (i > 0) text = `Lluvia en unos ${i * 15} minutos`;
       line.textContent = text;
-      line.classList.remove("hidden");
+      line.className = `rain-soon ${i === 0 ? "rain-now" : i > 0 ? "rain-later" : "rain-none"}`;
       if (cat) cat.setRainSoon(i >= 0 ? i * 15 : null);
     } catch (_e) {
       // Sin datos: la línea se queda oculta

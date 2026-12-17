@@ -1764,3 +1764,24 @@ html { scroll-behavior: smooth; }
 .hero-compact .cat-bubble.show,
 .hero-compact .cat-bubble.right.show { transform: translate(0, 0); }
 
+
+/* Aviso de lluvia en 2 horas: cápsula de color con brillo suave */
+.hero-compact .hero-notes .rain-soon:not(.hidden) {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-shadow: none;
+  animation: rain-glow 2.4s ease-in-out infinite;
+}
+.rain-soon.rain-none { background: rgba(45, 212, 191, 0.24); color: #ccfbf1; --glow: rgba(45, 212, 191, 0.55); }
+.rain-soon.rain-later { background: rgba(251, 191, 36, 0.3); color: #fef3c7; --glow: rgba(251, 191, 36, 0.65); }
+.rain-soon.rain-now { background: rgba(56, 189, 248, 0.32); color: #e0f2fe; --glow: rgba(56, 189, 248, 0.7); }
+@keyframes rain-glow {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; opacity: 1; }
+  50% { box-shadow: 0 0 12px 2px var(--glow); opacity: 0.82; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-compact .hero-notes .rain-soon:not(.hidden) { animation: none; }
+}

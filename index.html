@@ -83,8 +83,15 @@
 
     <!-- Contenido principal: LO MÁS IMPORTANTE PRIMERO -->
     <main id="mainContent" class="dashboard-grid">
-      <!-- 1. Hero principal estilo App Tiempo -->
-      <section class="current-hero glass-panel" aria-labelledby="currentCityName">
+      <!-- 0. Accesos rápidos: ciudades favoritas -->
+      <section class="favorites-section" aria-label="Ciudades favoritas">
+        <div class="favorites-bar">
+          <div class="favorites-scroll" id="favoritesList"></div>
+        </div>
+      </section>
+
+      <!-- 1. Ahora -->
+      <section id="ahora" class="current-hero glass-panel" aria-labelledby="currentCityName">
         <div class="hero-top">
           <div class="location-info">
             <div class="location-heading-row">
@@ -122,6 +129,7 @@
               <p class="hero-minmax-line">
                 Máx. <strong id="heroMaxTemp">--°</strong> &nbsp;·&nbsp; Mín. <strong id="heroMinTemp">--°</strong>
               </p>
+              <p id="heroStats" class="hero-stats"></p>
               <p id="yesterdayCompareLine" class="yesterday-line hidden"></p>
               <p id="rainSoonLine" class="rain-soon hidden"></p>
             </div>
@@ -134,8 +142,59 @@
         </div>
       </section>
 
-      <!-- 2. Resumen, qué ponerte y favoritas -->
-      <section class="current-hero hero-extra" aria-label="Resumen y favoritas">
+      <!-- 2. Hoy y mañana -->
+      <section class="tt-section" aria-label="Hoy y mañana">
+        <div class="tt-grid" id="todayTomorrow"></div>
+      </section>
+
+      <!-- 3. Pronóstico por horas con SELECTOR INTERACTIVO (Temperatura / Lluvia / Viento / Nubes / UV) -->
+      <section id="horas" class="hourly-section glass-panel" aria-labelledby="hourlyTitle">
+        <div class="section-header-row">
+          <div>
+            <h2 id="hourlyTitle" class="section-title">Pronóstico por horas</h2>
+            <p class="section-subtitle" id="hourlyMetricSubtitle">Evolución de temperatura (próximas 48 h)</p>
+          </div>
+
+          <div class="segmented-control" id="hourlyLayerSelector" role="tablist" aria-label="Capa del pronóstico por horas">
+            <button type="button" class="seg-btn active" data-hourly-metric="temp" role="tab" aria-selected="true">Temp</button>
+            <button type="button" class="seg-btn" data-hourly-metric="rain" role="tab" aria-selected="false">Lluvia</button>
+            <button type="button" class="seg-btn" data-hourly-metric="wind" role="tab" aria-selected="false">Viento</button>
+            <button type="button" class="seg-btn" data-hourly-metric="clouds" role="tab" aria-selected="false">Nubes</button>
+            <button type="button" class="seg-btn" data-hourly-metric="uv" role="tab" aria-selected="false">UV</button>
+          </div>
+        </div>
+
+        <div class="hourly-chart-wrapper" id="hourlyChartContainer" aria-label="Gráfica meteorológica por horas"></div>
+
+        <div class="hourly-strip" id="hourlyStrip" role="list"></div>
+      </section>
+
+      <!-- 4. Pronóstico 16 días -->
+      <section id="dias" class="daily-section glass-panel" aria-labelledby="dailyTitle">
+        <div class="section-header">
+          <div>
+            <h2 id="dailyTitle" class="section-title">Próximos 16 días</h2>
+            <p class="section-subtitle">Desliza para ver más días. Pulsa uno para ver detalles</p>
+          </div>
+        </div>
+
+        <div class="daily-scroll" id="dailyList"></div>
+        <div class="daily-detail" id="dailyDetail"></div>
+      </section>
+
+      <!-- 5. Índices de vida diaria -->
+      <section class="life-section glass-panel" aria-labelledby="lifeTitle">
+        <div class="section-header">
+          <div>
+            <h2 id="lifeTitle" class="section-title">Índices de vida diaria</h2>
+            <p class="section-subtitle">Lo práctico de hoy, de un vistazo</p>
+          </div>
+        </div>
+        <div class="life-grid" id="lifeGrid"></div>
+      </section>
+
+      <!-- 6. Resumen de hoy y qué ponerte -->
+      <section class="current-hero hero-extra" aria-label="Resumen de hoy">
           <div class="hero-right-col">
             <div class="smart-briefing" id="smartSummaryBox">
               <span class="briefing-badge">Resumen de hoy y qué ponerte</span>
@@ -159,49 +218,10 @@
             </div>
           </div>
 
-        <!-- Barra rápida de favoritas integrada -->
-        <div class="favorites-bar" aria-label="Ciudades favoritas">
-          <div class="favorites-scroll" id="favoritesList"></div>
-        </div>
       </section>
 
-      <!-- 3. Pronóstico por horas con SELECTOR INTERACTIVO (Temperatura / Lluvia / Viento / Nubes / UV) -->
-      <section class="hourly-section glass-panel" aria-labelledby="hourlyTitle">
-        <div class="section-header-row">
-          <div>
-            <h2 id="hourlyTitle" class="section-title">Pronóstico por horas</h2>
-            <p class="section-subtitle" id="hourlyMetricSubtitle">Evolución de temperatura (próximas 48 h)</p>
-          </div>
-
-          <div class="segmented-control" id="hourlyLayerSelector" role="tablist" aria-label="Capa del pronóstico por horas">
-            <button type="button" class="seg-btn active" data-hourly-metric="temp" role="tab" aria-selected="true">Temp</button>
-            <button type="button" class="seg-btn" data-hourly-metric="rain" role="tab" aria-selected="false">Lluvia</button>
-            <button type="button" class="seg-btn" data-hourly-metric="wind" role="tab" aria-selected="false">Viento</button>
-            <button type="button" class="seg-btn" data-hourly-metric="clouds" role="tab" aria-selected="false">Nubes</button>
-            <button type="button" class="seg-btn" data-hourly-metric="uv" role="tab" aria-selected="false">UV</button>
-          </div>
-        </div>
-
-        <div class="hourly-chart-wrapper" id="hourlyChartContainer" aria-label="Gráfica meteorológica por horas"></div>
-
-        <div class="hourly-strip" id="hourlyStrip" role="list"></div>
-      </section>
-
-      <!-- 4. Pronóstico 16 días -->
-      <section class="daily-section glass-panel" aria-labelledby="dailyTitle">
-        <div class="section-header">
-          <div>
-            <h2 id="dailyTitle" class="section-title">Próximos 16 días</h2>
-            <p class="section-subtitle">Pulsa un día para ver más detalles</p>
-          </div>
-        </div>
-
-        <div class="daily-list" id="dailyList" role="list"></div>
-        <button type="button" id="dailyMoreBtn" class="daily-more-btn hidden" aria-expanded="false">Ver 16 días</button>
-      </section>
-
-      <!-- 5. Mapa meteorológico interactivo (Nubes / Lluvia / Viento / Temperatura) -->
-      <section class="radar-section glass-panel" aria-labelledby="radarTitle">
+      <!-- 7. Mapa meteorológico interactivo (Nubes / Lluvia / Viento / Temperatura) -->
+      <section id="mapa" class="radar-section glass-panel" aria-labelledby="radarTitle">
         <div class="section-header-row">
           <div>
             <h2 id="radarTitle" class="section-title">Mapa meteorológico en vivo</h2>
@@ -230,7 +250,7 @@
         </div>
       </section>
 
-      <!-- 6. Ventana perfecta hoy (Deporte, Ropa, Foto dorada, Estrellas) -->
+      <!-- 8. Ventana perfecta hoy (Deporte, Ropa, Foto dorada, Estrellas) -->
       <section class="windows-section glass-panel" aria-labelledby="windowsTitle">
         <div class="section-header">
           <div>
@@ -241,7 +261,7 @@
         <div class="windows-grid" id="windowsGrid"></div>
       </section>
 
-      <!-- 7. Detalles y Calidad del Aire -->
+      <!-- 9. Detalles y Calidad del Aire -->
       <section class="details-section glass-panel" aria-label="Condiciones detalladas y calidad del aire">
         <div class="section-header">
           <div>
@@ -330,7 +350,7 @@
         </div>
       </section>
 
-      <!-- 8. Duelo de favoritas -->
+      <!-- 10. Duelo de favoritas -->
       <section class="duel-section glass-panel" aria-labelledby="duelTitle">
         <div class="section-header-row">
           <div>
@@ -345,6 +365,14 @@
         <div class="duel-list" id="duelList"></div>
       </section>
     </main>
+
+    <!-- Barra inferior de secciones -->
+    <nav class="tabbar" aria-label="Secciones">
+      <a href="#ahora" class="tab active" data-tab="ahora"><span aria-hidden="true">🌤️</span>Ahora</a>
+      <a href="#horas" class="tab" data-tab="horas"><span aria-hidden="true">🕒</span>Horas</a>
+      <a href="#dias" class="tab" data-tab="dias"><span aria-hidden="true">📅</span>Días</a>
+      <a href="#mapa" class="tab" data-tab="mapa"><span aria-hidden="true">🗺️</span>Mapa</a>
+    </nav>
 
     <footer class="app-footer">
       <p>

@@ -92,7 +92,6 @@
     weather: null,
     airQuality: null,
     expandedDayIndex: 0,
-    showAllDays: false,
     searchResults: [],
     activeSearchIndex: -1,
     isLoading: false,
@@ -164,7 +163,10 @@
     el.hourlyChartContainer = document.getElementById("hourlyChartContainer");
     el.hourlyStrip = document.getElementById("hourlyStrip");
     el.dailyList = document.getElementById("dailyList");
-    el.dailyMoreBtn = document.getElementById("dailyMoreBtn");
+    el.dailyDetail = document.getElementById("dailyDetail");
+    el.heroStats = document.getElementById("heroStats");
+    el.todayTomorrow = document.getElementById("todayTomorrow");
+    el.lifeGrid = document.getElementById("lifeGrid");
     el.windowsGrid = document.getElementById("windowsGrid");
     el.refreshDuelBtn = document.getElementById("refreshDuelBtn");
     el.duelWinnerSubtitle = document.getElementById("duelWinnerSubtitle");
@@ -599,6 +601,13 @@
     const aqiVal = Math.round(airQuality?.european_aqi ?? 25);
     const aqiInfo = service.getAqiInfo(aqiVal);
     el.heroAqiValue.textContent = `${aqiVal} · ${aqiInfo.label}`;
+    if (el.heroStats) {
+      const hum = Math.round(current.relative_humidity_2m ?? 0);
+      const dir = service.compassDirection(current.wind_direction_10m ?? 0);
+      el.heroStats.innerHTML = `💧 Humedad ${hum}% · 🌬️ ${escapeHtml(dir)} ${escapeHtml(
+        service.formatWind(current.wind_speed_10m, state.unit)
+      )} <span class="aqi-chip">Aire ${aqiVal} · ${escapeHtml(aqiInfo.label)}</span>`;
+    }
     el.aqiValue.textContent = `${aqiVal} ICA`;
     el.aqiBadge.textContent = aqiInfo.label;
     el.aqiMarker.style.left = `${Math.min(98, Math.max(2, aqiInfo.pct))}%`;
@@ -845,70 +854,190 @@
     return dateObj.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
   }
 
+  function shortDayName(isoDay, index) {
+    if (index === 0) return "Hoy";
+    if (index === 1) return "Mañana";
+    const [y, m, d] = isoDay.split("-").map(Number);
+    const name = new Date(y, m - 1, d).toLocaleDateString("es-ES", { weekday: "short" });
+    return name.replace(".", "");
+  }
+
+  // 16 días en columnas, con línea de máximas y de mínimas
   function renderDailyForecast(weather) {
     const { daily } = weather;
+    const n = daily.time.length;
     const mins = daily.temperature_2m_min;
     const maxs = daily.temperature_2m_max;
-    const weekMin = Math.min(...mins);
-    const weekMax = Math.max(...maxs);
-    const weekSpan = Math.max(1, weekMax - weekMin);
+    const colW = 62;
+    const width = n * colW;
+    const chartH = 118;
+    const lo = Math.min(...mins);
+    const hi = Math.max(...maxs);
+    const span = Math.max(1, hi - lo);
+    const y = (v) => 22 + (1 - (v - lo) / span) * (chartH - 44);
+    const cx = (i) => i * colW + colW / 2;
+    const sel = Math.min(Math.max(0, state.expandedDayIndex), n - 1);
 
-    const visibleDays = state.showAllDays ? daily.time.length : Math.min(7, daily.time.length);
-    if (el.dailyMoreBtn) {
-      el.dailyMoreBtn.classList.toggle("hidden", daily.time.length <= 7);
-      el.dailyMoreBtn.textContent = state.showAllDays ? "Ver menos días" : `Ver ${daily.time.length} días`;
-      el.dailyMoreBtn.setAttribute("aria-expanded", String(state.showAllDays));
-    }
+    const line = (arr) => arr.map((v, i) => `${i ? "L" : "M"}${cx(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+    const labels = (arr, color, dy) =>
+      arr
+        .map(
+          (v, i) => `
+        <circle cx="${cx(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" fill="${color}" />
+        <text x="${cx(i).toFixed(1)}" y="${(y(v) + dy).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">${escapeHtml(
+            service.formatTemp(v, state.unit)
+          )}</text>`
+        )
+        .join("");
 
-    el.dailyList.innerHTML = daily.time
-      .slice(0, visibleDays)
+    const cols = daily.time
       .map((isoDay, idx) => {
-        const minC = mins[idx];
-        const maxC = maxs[idx];
-        const leftPct = ((minC - weekMin) / weekSpan) * 100;
-        const widthPct = Math.max(8, ((maxC - minC) / weekSpan) * 100);
         const rainProb = daily.precipitation_probability_max[idx] ?? 0;
-        const rainSum = daily.precipitation_sum ? daily.precipitation_sum[idx] : 0;
-        const windMax = daily.wind_speed_10m_max ? daily.wind_speed_10m_max[idx] : 0;
-        const uvMax = daily.uv_index_max ? daily.uv_index_max[idx] : 0;
-        const isExpanded = state.expandedDayIndex === idx;
         const meta = codes.getWeatherMeta(daily.weather_code[idx], true);
-
+        const [, m, d] = isoDay.split("-");
         return `
-          <div class="day-item" role="listitem">
-            <button type="button" class="day-row-btn" data-day-idx="${idx}" aria-expanded="${isExpanded}">
-              <div>
-                <span class="day-name">${escapeHtml(formatDayName(isoDay, idx))}</span>
-                <span class="day-date">${escapeHtml(formatShortDate(isoDay))}</span>
-              </div>
-              <div>${codes.getWeatherIconSvg(daily.weather_code[idx], true, 32)}</div>
-              <div class="day-rain">${rainProb > 0 ? `${rainProb}%` : "—"}</div>
-              <div class="day-temps">
-                <span class="day-min">${escapeHtml(service.formatTemp(minC, state.unit))}</span>
-                <div class="temp-range-track" aria-hidden="true">
-                  <div class="temp-range-fill" style="left: ${leftPct.toFixed(1)}%; width: ${widthPct.toFixed(1)}%;"></div>
-                </div>
-                <span class="day-max">${escapeHtml(service.formatTemp(maxC, state.unit))}</span>
-              </div>
-            </button>
-            ${
-              isExpanded
-                ? `
-              <div class="day-details">
-                <div class="day-detail-box"><span>Condición</span>${escapeHtml(meta.label)}</div>
-                <div class="day-detail-box"><span>Precipitación</span>${Number(rainSum).toFixed(1)} mm</div>
-                <div class="day-detail-box"><span>Viento máx.</span>${escapeHtml(service.formatWind(windMax, state.unit))}</div>
-                <div class="day-detail-box"><span>UV máx.</span>${Number(uvMax).toFixed(1)}</div>
-                <div class="day-detail-box"><span>Amanecer</span>${escapeHtml(extractTimeHHMM(daily.sunrise[idx]))}</div>
-                <div class="day-detail-box"><span>Atardecer</span>${escapeHtml(extractTimeHHMM(daily.sunset[idx]))}</div>
-              </div>
-            `
-                : ""
-            }
-          </div>
-        `;
+          <button type="button" class="day-col${idx === sel ? " selected" : ""}" data-day-idx="${idx}" aria-pressed="${idx === sel}" aria-label="${escapeHtml(
+            `${formatDayName(isoDay, idx)} ${formatShortDate(isoDay)}: ${meta.label}`
+          )}">
+            <span class="day-col-name">${escapeHtml(shortDayName(isoDay, idx))}</span>
+            <span class="day-col-date">${Number(d)}/${Number(m)}</span>
+            <span class="day-col-icon">${codes.getWeatherIconSvg(daily.weather_code[idx], true, 30)}</span>
+            <span class="day-col-rain">${rainProb > 0 ? `💧${rainProb}%` : "&nbsp;"}</span>
+          </button>`;
       })
       .join("");
+
+    const prevScroll = el.dailyList.scrollLeft;
+    el.dailyList.innerHTML = `
+      <div class="daily-inner" style="width:${width}px">
+        <div class="daily-cols" style="grid-template-columns: repeat(${n}, ${colW}px)">${cols}</div>
+        <svg class="daily-chart" width="${width}" height="${chartH}" viewBox="0 0 ${width} ${chartH}" aria-hidden="true">
+          <rect x="${sel * colW}" y="0" width="${colW}" height="${chartH}" rx="10" fill="rgba(255,255,255,0.1)" />
+          <path d="${line(maxs)}" fill="none" stroke="#fb923c" stroke-width="2.4" stroke-linejoin="round" />
+          <path d="${line(mins)}" fill="none" stroke="#60a5fa" stroke-width="2.4" stroke-linejoin="round" />
+          ${labels(maxs, "#fb923c", -9)}
+          ${labels(mins, "#60a5fa", 18)}
+        </svg>
+      </div>`;
+    el.dailyList.scrollLeft = prevScroll;
+
+    const idx = sel;
+    const meta = codes.getWeatherMeta(daily.weather_code[idx], true);
+    const rainSum = daily.precipitation_sum ? daily.precipitation_sum[idx] : 0;
+    const windMax = daily.wind_speed_10m_max ? daily.wind_speed_10m_max[idx] : 0;
+    const uvMax = daily.uv_index_max ? daily.uv_index_max[idx] : 0;
+    el.dailyDetail.innerHTML = `
+      <p class="daily-detail-title">${escapeHtml(formatDayName(daily.time[idx], idx))}, ${escapeHtml(
+      formatShortDate(daily.time[idx])
+    )} · ${escapeHtml(meta.label)}</p>
+      <div class="day-details">
+        <div class="day-detail-box"><span>Máx. / Mín.</span>${escapeHtml(service.formatTemp(maxs[idx], state.unit))} / ${escapeHtml(
+      service.formatTemp(mins[idx], state.unit)
+    )}</div>
+        <div class="day-detail-box"><span>Lluvia</span>${daily.precipitation_probability_max[idx] ?? 0}% · ${Number(rainSum).toFixed(1)} mm</div>
+        <div class="day-detail-box"><span>Viento máx.</span>${escapeHtml(service.formatWind(windMax, state.unit))}</div>
+        <div class="day-detail-box"><span>UV máx.</span>${Number(uvMax).toFixed(1)}</div>
+        <div class="day-detail-box"><span>Amanecer</span>${escapeHtml(extractTimeHHMM(daily.sunrise[idx]))}</div>
+        <div class="day-detail-box"><span>Atardecer</span>${escapeHtml(extractTimeHHMM(daily.sunset[idx]))}</div>
+      </div>`;
+  }
+
+  // Tarjetas Hoy y Mañana
+  function renderTodayTomorrow(weather) {
+    if (!el.todayTomorrow) return;
+    const { daily } = weather;
+    const card = (idx, title) => {
+      if (daily.time[idx] === undefined) return "";
+      const meta = codes.getWeatherMeta(daily.weather_code[idx], true);
+      const rain = daily.precipitation_probability_max[idx] ?? 0;
+      let note = `${meta.label}. Lluvia ${rain}%.`;
+      if (idx === 1) {
+        const diff = Math.round(daily.temperature_2m_max[1] - daily.temperature_2m_max[0]);
+        const cmp = diff === 0 ? "Máxima igual que hoy" : `${Math.abs(diff)}° ${diff > 0 ? "más calor" : "más frío"} que hoy`;
+        note = `${meta.label}. ${cmp}.`;
+      }
+      return `
+        <article class="tt-card">
+          <div class="tt-top">
+            <span class="tt-title">${title}</span>
+            <span class="tt-temps">${escapeHtml(service.formatTemp(daily.temperature_2m_max[idx], state.unit))} / ${escapeHtml(
+        service.formatTemp(daily.temperature_2m_min[idx], state.unit)
+      )}</span>
+            <span class="tt-icon">${codes.getWeatherIconSvg(daily.weather_code[idx], true, 30)}</span>
+          </div>
+          <p class="tt-note">${escapeHtml(note)}</p>
+        </article>`;
+    };
+    el.todayTomorrow.innerHTML = card(0, "Hoy") + card(1, "Mañana");
+  }
+
+  // Índices de vida diaria
+  function renderLifeIndices(weather, airQuality) {
+    if (!el.lifeGrid) return;
+    const { current, hourly, daily } = weather;
+    const nowIdx = findCurrentHourIndex(hourly.time, current.time);
+    const rain12 = Math.max(0, ...(hourly.precipitation_probability || []).slice(nowIdx, nowIdx + 12));
+    const uv = Number(daily.uv_index_max?.[0] || 0);
+    const uvInfo = service.getUvInfo(uv);
+    const win = service.buildActivityWindows(weather);
+    const outfit = service.buildOutfitAdvice(weather);
+    const aqiVal = Math.round(airQuality?.european_aqi ?? 25);
+    const vis = Number(hourly.visibility?.[nowIdx] ?? 15000);
+    const wind = Number(current.wind_speed_10m || 0);
+    const code = Number(current.weather_code || 0);
+    const feels = Number(current.apparent_temperature ?? current.temperature_2m);
+
+    let drive = "Buena";
+    if (code >= 95 || (code >= 71 && code <= 77) || vis < 1000) drive = "Precaución";
+    else if (wind >= 50) drive = "Viento fuerte";
+    else if (Number(current.precipitation || 0) > 0) drive = "Calzada mojada";
+
+    let comfort = "Agradable";
+    if (feels <= 5) comfort = "Frío";
+    else if (feels <= 12) comfort = "Fresco";
+    else if (feels >= 32) comfort = "Calor fuerte";
+    else if (feels >= 27) comfort = "Calor";
+
+    const sport = win.sport.score;
+    const items = [
+      { icon: outfit[0]?.icon || "🧥", title: "Ropa", value: outfit[0]?.label || "—" },
+      { icon: "☂️", title: "Paraguas", value: rain12 >= 40 ? "Llévalo" : "No hace falta", note: `${rain12}% en 12 h` },
+      { icon: "🧴", title: "Sol", value: uv >= 5 ? "Protector" : uvInfo.label, note: `UV ${uv.toFixed(0)}` },
+      { icon: "🏃", title: "Deporte", value: sport >= 8 ? "Ideal" : sport >= 6 ? "Bien" : sport >= 4 ? "Regular" : "Mejor no", note: win.sport.timeRange },
+      { icon: "🧺", title: "Tender ropa", value: win.laundry.badge },
+      { icon: "🍃", title: "Aire", value: service.getAqiInfo(aqiVal).label, note: `ICA ${aqiVal}` },
+      { icon: "🌡️", title: "Confort", value: comfort, note: `Sensación ${service.formatTemp(feels, state.unit)}` },
+      { icon: "🚗", title: "Conducir", value: drive },
+    ];
+    el.lifeGrid.innerHTML = items
+      .map(
+        (it) => `
+        <div class="life-item">
+          <span class="life-icon" aria-hidden="true">${it.icon}</span>
+          <strong class="life-value">${escapeHtml(it.value)}</strong>
+          <span class="life-title">${escapeHtml(it.title)}${it.note ? ` · ${escapeHtml(it.note)}` : ""}</span>
+        </div>`
+      )
+      .join("");
+  }
+
+  // Barra inferior: marca la sección visible
+  function setupTabbar() {
+    const tabs = Array.from(document.querySelectorAll(".tabbar .tab"));
+    if (!tabs.length || !("IntersectionObserver" in window)) return;
+    const mark = (id) => tabs.forEach((t) => t.classList.toggle("active", t.dataset.tab === id));
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) mark(e.target.id);
+        });
+      },
+      { rootMargin: "-40% 0px -55% 0px" }
+    );
+    tabs.forEach((t) => {
+      const target = document.getElementById(t.dataset.tab);
+      if (target) obs.observe(target);
+    });
   }
 
   function renderActivityWindows(weather) {
@@ -1024,6 +1153,8 @@
   function renderAll() {
     if (!state.weather) return;
     renderCurrentWeather(state.weather, state.airQuality);
+    renderTodayTomorrow(state.weather);
+    renderLifeIndices(state.weather, state.airQuality);
     renderHourlyForecast(state.weather);
     renderActivityWindows(state.weather);
     renderDailyForecast(state.weather);
@@ -1362,18 +1493,11 @@
       renderWeatherMap();
     });
 
-    if (el.dailyMoreBtn) {
-      el.dailyMoreBtn.addEventListener("click", () => {
-        state.showAllDays = !state.showAllDays;
-        if (state.weather) renderDailyForecast(state.weather);
-      });
-    }
-
     el.dailyList.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-day-idx]");
       if (!btn) return;
       const idx = Number(btn.dataset.dayIdx);
-      state.expandedDayIndex = state.expandedDayIndex === idx ? -1 : idx;
+      state.expandedDayIndex = idx;
       if (state.weather) {
         renderDailyForecast(state.weather);
       }
@@ -1401,6 +1525,7 @@
     syncTopbarControls();
     renderFavorites();
     bindEvents();
+    setupTabbar();
     registerServiceWorker();
     loadCityWeather(state.currentCity);
   }

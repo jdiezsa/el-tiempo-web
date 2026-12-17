@@ -468,6 +468,11 @@
     const cy = 34 - 26 * Math.sin(angle);
     el.sunPositionDot.setAttribute("cx", cx.toFixed(1));
     el.sunPositionDot.setAttribute("cy", cy.toFixed(1));
+    const mini = document.getElementById("heroSunDot");
+    if (mini) {
+      mini.setAttribute("cx", cx.toFixed(1));
+      mini.setAttribute("cy", cy.toFixed(1));
+    }
   }
 
   function isCityFavorite(city) {
@@ -619,7 +624,7 @@
       const dir = service.compassDirection(current.wind_direction_10m ?? 0);
       el.heroStats.innerHTML = `<span>💧 Humedad ${hum}%</span><span>🌬️ ${escapeHtml(dir)} ${escapeHtml(
         service.formatWind(current.wind_speed_10m, state.unit)
-      )}</span><span class="aqi-chip">Aire ${aqiVal} · ${escapeHtml(aqiInfo.label)}</span>`;
+      )}</span>`;
     }
     el.aqiValue.textContent = `${aqiVal} ICA`;
     el.aqiBadge.textContent = aqiInfo.label;
@@ -675,6 +680,13 @@
 
     const moon = service.getMoonPhaseInfo(current.time);
     el.moonPhaseLabel.textContent = `${moon.emoji} ${moon.name} (${moon.illumination}% ilum.)`;
+    const heroSunTimes = document.getElementById("heroSunTimes");
+    const heroMoon = document.getElementById("heroMoon");
+    if (heroSunTimes) heroSunTimes.textContent = `${extractTimeHHMM(sunrise)} · ${extractTimeHHMM(sunset)}`;
+    if (heroMoon) {
+      heroMoon.textContent = moon.emoji;
+      heroMoon.title = `${moon.name} (${moon.illumination}% ilum.)`;
+    }
 
     // Actualizar temperatura cacheada en favoritos
     const favIdx = state.favorites.findIndex((f) => f.id === state.currentCity.id);

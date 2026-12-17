@@ -1786,8 +1786,7 @@ html { scroll-behavior: smooth; }
   .hero-compact .hero-notes .rain-soon:not(.hidden) { animation: none; }
 }
 
-/* Sol y luna arriba, tras Hoy y Mañana */
-.sun-section { grid-column: 1 / -1; min-width: 0; }
-.sun-section .metric-card { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-.sun-section .sun-times { align-items: center; }
-.sun-section .sun-times strong { font-size: 1.35rem; }
+
+/* Sol y luna en pequeño en la cabecera */
+.hero-sun { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: 0.8rem; color: var(--text-secondary); }
+.hero-sun-arc { flex: none; overflow: visible; }

@@ -138,6 +138,14 @@
                 Máx. <strong id="heroMaxTemp">--°</strong> · Mín. <strong id="heroMinTemp">--°</strong>
               </p>
               <p id="heroStats" class="hero-stats"></p>
+              <p class="hero-sun" aria-label="Sol y luna">
+                <svg class="hero-sun-arc" viewBox="0 0 100 40" width="44" height="18" aria-hidden="true">
+                  <path d="M8 34 A42 26 0 0 1 92 34" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="4" stroke-dasharray="6 6"/>
+                  <circle id="heroSunDot" cx="50" cy="8" r="9" fill="#FBBF24"/>
+                </svg>
+                <span id="heroSunTimes">--:-- · --:--</span>
+                <span id="heroMoon" title="Fase lunar"></span>
+              </p>
             </div>
           </div>
           <div class="hero-notes">
@@ -155,33 +163,6 @@
       <!-- 2. Hoy y mañana -->
       <section class="tt-section" aria-label="Hoy y mañana">
         <div class="tt-grid" id="todayTomorrow"></div>
-      </section>
-
-      <!-- 2b. Sol y luna -->
-      <section class="sun-section" aria-label="Sol y luna">
-        <article class="metric-card sun-card">
-          <div class="metric-header">
-            <span class="metric-label">Sol y Luna</span>
-            <span class="metric-badge" id="daylightDuration">--</span>
-          </div>
-          <div class="sun-times">
-            <div>
-              <span class="sun-caption">Amanecer</span>
-              <strong id="sunriseTime">--:--</strong>
-            </div>
-            <div class="sun-arc" aria-hidden="true">
-              <svg viewBox="0 0 100 40" width="150" height="60">
-                <path d="M8 34 A42 26 0 0 1 92 34" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2.5" stroke-dasharray="3 3"/>
-                <circle id="sunPositionDot" cx="50" cy="8" r="4.5" fill="#FBBF24"/>
-              </svg>
-            </div>
-            <div class="sun-right">
-              <span class="sun-caption">Atardecer</span>
-              <strong id="sunsetTime">--:--</strong>
-            </div>
-          </div>
-          <p class="metric-sub" id="moonPhaseLabel">🌙 Fase lunar: --</p>
-        </article>
       </section>
 
       <!-- 3. Pronóstico por horas con SELECTOR INTERACTIVO (Temperatura / Lluvia / Viento / Nubes / UV) -->
@@ -292,6 +273,29 @@
             <p class="metric-sub" id="uvAdviceLabel">Protección solar según radiación</p>
           </article>
 
+          <article class="metric-card sun-card">
+            <div class="metric-header">
+              <span class="metric-label">Sol y Luna</span>
+              <span class="metric-badge" id="daylightDuration">--</span>
+            </div>
+            <div class="sun-times">
+              <div>
+                <span class="sun-caption">Amanecer</span>
+                <strong id="sunriseTime">--:--</strong>
+              </div>
+              <div class="sun-arc" aria-hidden="true">
+                <svg viewBox="0 0 100 40" width="90" height="36">
+                  <path d="M8 34 A42 26 0 0 1 92 34" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2.5" stroke-dasharray="3 3"/>
+                  <circle id="sunPositionDot" cx="50" cy="8" r="4.5" fill="#FBBF24"/>
+                </svg>
+              </div>
+              <div class="sun-right">
+                <span class="sun-caption">Atardecer</span>
+                <strong id="sunsetTime">--:--</strong>
+              </div>
+            </div>
+            <p class="metric-sub" id="moonPhaseLabel">🌙 Fase lunar: --</p>
+          </article>
 
           <article class="metric-card">
             <div class="metric-header">

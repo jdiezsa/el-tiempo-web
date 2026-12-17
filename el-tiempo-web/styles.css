@@ -1372,3 +1372,24 @@ body.theme-storm .sky-orb-1 {
     padding-bottom: max(calc(36px + env(safe-area-inset-bottom, 0px)), 44px);
   }
 }
+
+/* Firma jds junto a la estrella, con cambio de color */
+.firma-jds {
+  font-size: 0.85rem;
+  font-weight: 700;
+  animation: firma-colores 6s linear infinite;
+}
+
+@keyframes firma-colores {
+  0%, 100% { color: #f87171; }
+  25% { color: #facc15; }
+  50% { color: #4ade80; }
+  75% { color: #60a5fa; }
+}
+
+/* Aviso de lluvia con gatitos */
+.rain-soon { font-size: 0.85rem; margin-top: 6px; }
+.rain-soon.hidden { display: none; }
+.gatito { display: inline-block; font-size: 0.7rem; animation: gatito-salto 1.6s ease-in-out infinite; }
+.gatito:last-child { animation-delay: 0.8s; }
+@keyframes gatito-salto { 50% { transform: translateY(-3px); } }

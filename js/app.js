@@ -153,11 +153,6 @@
     el.heroMaxTemp = document.getElementById("heroMaxTemp");
     el.heroMinTemp = document.getElementById("heroMinTemp");
     el.yesterdayCompareLine = document.getElementById("yesterdayCompareLine");
-    el.smartSummaryText = document.getElementById("smartSummaryText");
-    el.outfitChips = document.getElementById("outfitChips");
-    el.feelsLikeTemp = document.getElementById("feelsLikeTemp");
-    el.todayRainChance = document.getElementById("todayRainChance");
-    el.heroAqiValue = document.getElementById("heroAqiValue");
 
     el.hourlyLayerSelector = document.getElementById("hourlyLayerSelector");
     el.hourlyMetricSubtitle = document.getElementById("hourlyMetricSubtitle");
@@ -616,24 +611,9 @@
       el.yesterdayCompareLine.className = "yesterday-line hidden";
     }
 
-    el.smartSummaryText.textContent = service.buildSmartSummary(weather, state.unit);
-    const outfit = service.buildOutfitAdvice(weather);
-    el.outfitChips.innerHTML = outfit
-      .map(
-        (item) =>
-          `<span class="outfit-chip"><span aria-hidden="true">${item.icon}</span>${escapeHtml(
-            item.label
-          )}</span>`
-      )
-      .join("");
-    el.feelsLikeTemp.textContent = `${service.formatTemp(current.apparent_temperature, state.unit)}${state.unit}`;
-    const rainToday = daily.precipitation_probability_max[0] ?? 0;
-    el.todayRainChance.textContent = `${rainToday}%`;
-
     // Calidad del aire
     const aqiVal = Math.round(airQuality?.european_aqi ?? 25);
     const aqiInfo = service.getAqiInfo(aqiVal);
-    el.heroAqiValue.textContent = `${aqiVal} · ${aqiInfo.label}`;
     if (el.heroStats) {
       const hum = Math.round(current.relative_humidity_2m ?? 0);
       const dir = service.compassDirection(current.wind_direction_10m ?? 0);

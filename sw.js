@@ -1,4 +1,4 @@
-const CACHE_NAME = "el-tiempo-pwa-v13";
+const CACHE_NAME = "el-tiempo-pwa-v14";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ const APP_SHELL = [
   "./js/weatherCodes.js",
   "./js/weatherService.js",
   "./js/ambientAudio.js",
+  "./js/weatherCat.js",
   "./js/app.js",
   "./icons/icon-180.png",
   "./icons/icon-192.png",

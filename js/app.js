@@ -1,6 +1,7 @@
 (function (global) {
   const WeatherApp = (global.WeatherApp = global.WeatherApp || {});
   const { codes, service, audio } = WeatherApp;
+  const cat = WeatherApp.cat ? WeatherApp.cat.create(document.getElementById("weatherCat")) : null;
 
   const STORAGE_KEYS = {
     unit: "weather_app_unit",
@@ -548,6 +549,7 @@
     const meta = codes.getWeatherMeta(current.weather_code, isDay);
 
     el.body.className = meta.theme;
+    if (cat) cat.setTheme(meta.theme);
     setWeatherScene(meta.theme);
     if (audio) {
       audio.updateTheme(meta.theme, current.wind_speed_10m);
@@ -1019,10 +1021,11 @@
     renderFavoritesDuel();
   }
 
-  // Aviso de lluvia en las próximas 2 horas, con gatitos
+  // Aviso de lluvia en las próximas 2 horas; el gato saca el paraguas si hay lluvia
   async function updateRainSoon(city) {
     const line = document.getElementById("rainSoonLine");
     line.classList.add("hidden");
+    if (cat) cat.setRainSoon(null);
     if (state.demoMode) return;
     try {
       const res = await fetch(
@@ -1035,8 +1038,9 @@
       let text = "Sin lluvia en las próximas 2 horas";
       if (i === 0) text = "Lluvia ahora";
       if (i > 0) text = `Lluvia en unos ${i * 15} minutos`;
-      line.innerHTML = `<span class="gatito">🐱</span> ${text} <span class="gatito">🐱</span>`;
+      line.textContent = text;
       line.classList.remove("hidden");
+      if (cat) cat.setRainSoon(i >= 0 ? i * 15 : null);
     } catch (_e) {
       // Sin datos: la línea se queda oculta
     }

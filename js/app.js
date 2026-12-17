@@ -161,7 +161,6 @@
 
     el.hourlyLayerSelector = document.getElementById("hourlyLayerSelector");
     el.hourlyMetricSubtitle = document.getElementById("hourlyMetricSubtitle");
-    el.hourlyChartContainer = document.getElementById("hourlyChartContainer");
     el.hourlyStrip = document.getElementById("hourlyStrip");
     el.dailyList = document.getElementById("dailyList");
     el.dailyDetail = document.getElementById("dailyDetail");
@@ -726,74 +725,6 @@
     return { num: tempVal, display: `${Math.round(tempVal)}°` };
   }
 
-  function renderHourlyChart(hours) {
-    if (!hours.length) {
-      el.hourlyChartContainer.innerHTML = "";
-      return;
-    }
-
-    const metric = state.hourlyMetric;
-    const styleMeta = HOURLY_METRIC_META[metric] || HOURLY_METRIC_META.temp;
-    const readings = hours.map((h) => getHourlyMetricReading(h, metric));
-    const values = readings.map((r) => r.num);
-
-    const minV = metric === "temp" ? Math.min(...values) : 0;
-    const maxV = metric === "rain" || metric === "clouds" ? 100 : Math.max(minV + 2, ...values);
-    const span = Math.max(2, maxV - minV);
-
-    const width = 680;
-    const height = 128;
-    const padX = 24;
-    const padTop = 26;
-    const padBottom = 24;
-    const plotW = width - padX * 2;
-    const plotH = height - padTop - padBottom;
-
-    const points = hours.map((h, i) => {
-      const x = padX + (i / Math.max(1, hours.length - 1)) * plotW;
-      const y = padTop + (1 - (values[i] - minV) / span) * plotH;
-      return {
-        x,
-        y,
-        text: metric === "wind" ? String(Math.round(values[i])) : readings[i].display,
-        label: h.label,
-      };
-    });
-
-    const linePath = points
-      .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-      .join(" ");
-
-    const areaPath = `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${
-      height - padBottom
-    } L ${points[0].x.toFixed(1)} ${height - padBottom} Z`;
-
-    const markers = points
-      .filter((_, i) => i % (points.length > 24 ? 6 : 3) === 0 || i === points.length - 1)
-      .map(
-        (p) => `
-          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.6" fill="${styleMeta.color}" stroke="#0F172A" stroke-width="1.5"/>
-          <text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">${escapeHtml(p.text)}</text>
-          <text x="${p.x.toFixed(1)}" y="${height - 5}" text-anchor="middle" fill="rgba(226,232,240,0.75)" font-size="10">${escapeHtml(p.label)}</text>
-        `
-      )
-      .join("");
-
-    el.hourlyChartContainer.innerHTML = `
-      <svg viewBox="0 0 ${width} ${height}" width="100%" height="128" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(styleMeta.subtitle)}">
-        <defs>
-          <linearGradient id="hourlyAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="${styleMeta.areaTop}" stop-opacity="0.42"/>
-            <stop offset="100%" stop-color="${styleMeta.areaBottom}" stop-opacity="0.03"/>
-          </linearGradient>
-        </defs>
-        <path d="${areaPath}" fill="url(#hourlyAreaGrad)" />
-        <path d="${linePath}" fill="none" stroke="${styleMeta.color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-        ${markers}
-      </svg>
-    `;
-  }
-
   function renderHourlyForecast(weather) {
     const { hourly, current } = weather;
     const startIdx = findCurrentHourIndex(hourly.time, current.time);
@@ -818,34 +749,99 @@
       });
     }
 
-    const metricMeta = HOURLY_METRIC_META[state.hourlyMetric] || HOURLY_METRIC_META.temp;
+    const metric = state.hourlyMetric;
+    const metricMeta = HOURLY_METRIC_META[metric] || HOURLY_METRIC_META.temp;
     el.hourlyMetricSubtitle.textContent = metricMeta.subtitle;
-    renderHourlyChart(items);
+    if (!items.length) {
+      el.hourlyStrip.innerHTML = "";
+      return;
+    }
 
-    el.hourlyStrip.innerHTML = items
-      .map((h) => {
-        const reading = getHourlyMetricReading(h, state.hourlyMetric);
-        const subText =
-          state.hourlyMetric === "temp"
-            ? h.rainProb >= 10
-              ? `💧 ${h.rainProb}%`
-              : ""
-            : service.formatTemp(h.tempC, state.unit);
+    // Columnas estrechas alineadas con la línea: muchas horas a la vista
+    const colW = 50;
+    const n = items.length;
+    const width = n * colW;
+    const chartH = 92;
+    const readings = items.map((h) => getHourlyMetricReading(h, metric));
+    const values = readings.map((r) => Number(r.num) || 0);
+    const minV = metric === "temp" ? Math.min(...values) : 0;
+    const maxV = metric === "rain" || metric === "clouds" ? 100 : Math.max(minV + 2, ...values);
+    const span = Math.max(1, maxV - minV);
+    const cx = (i) => i * colW + colW / 2;
+    const cy = (v) => 24 + (1 - (v - minV) / span) * (chartH - 34);
+    const linePath = values.map((v, i) => `${i ? "L" : "M"}${cx(i).toFixed(1)} ${cy(v).toFixed(1)}`).join(" ");
+    const areaPath = `${linePath} L${cx(n - 1).toFixed(1)} ${chartH} L${cx(0).toFixed(1)} ${chartH} Z`;
+
+    const dayMarks = [];
+    const tops = items
+      .map((h, i) => {
+        const iso = hourly.time[startIdx + i];
+        const isMidnight = !h.isNow && iso.slice(11, 13) === "00";
+        if (isMidnight) dayMarks.push(i);
+        const label = isMidnight ? shortDayName(iso.slice(0, 10), 2) : h.label;
         return `
-          <article class="hour-card ${h.isNow ? "now" : ""}" role="listitem">
-            <span class="hour-time">${escapeHtml(h.label)}</span>
-            ${codes.getWeatherIconSvg(h.code, h.isDay, 34)}
-            <span class="hour-sub">${escapeHtml(subText)}</span>
-            <span class="hour-temp">${escapeHtml(reading.display)}</span>
-            ${
-              h.feelsC !== null && h.feelsC !== undefined
-                ? `<span class="hour-feels">Sens. ${escapeHtml(service.formatTemp(h.feelsC, state.unit))}</span>`
-                : ""
-            }
-          </article>
-        `;
+          <div class="hcol${h.isNow ? " now" : ""}${isMidnight ? " newday" : ""}">
+            <span class="hcol-time">${escapeHtml(label)}</span>
+            <span class="hcol-icon">${codes.getWeatherIconSvg(h.code, h.isDay, 26)}</span>
+          </div>`;
       })
       .join("");
+
+    const bottoms = items
+      .map((h) => {
+        const sub =
+          metric === "temp"
+            ? h.rainProb >= 10
+              ? `💧${h.rainProb}%`
+              : ""
+            : service.formatTemp(h.tempC, state.unit);
+        const feels =
+          metric === "temp" && h.feelsC !== null && h.feelsC !== undefined
+            ? `<span class="hcol-feels">${h.isNow ? "Sens. " : ""}${escapeHtml(service.formatTemp(h.feelsC, state.unit))}</span>`
+            : "";
+        return `
+          <div class="hcol${h.isNow ? " now" : ""}">
+            <span class="hcol-sub">${escapeHtml(sub) || "&nbsp;"}</span>
+            ${feels}
+          </div>`;
+      })
+      .join("");
+
+    const valueLabels = readings
+      .map(
+        (r, i) => `
+        <circle cx="${cx(i).toFixed(1)}" cy="${cy(values[i]).toFixed(1)}" r="${items[i].isNow ? 4 : 2.6}" fill="${metricMeta.color}" />
+        <text x="${cx(i).toFixed(1)}" y="${(cy(values[i]) - 8).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-size="${
+          metric === "wind" ? 11 : 13
+        }" font-weight="700">${escapeHtml(metric === "wind" ? String(Math.round(values[i])) : r.display)}</text>`
+      )
+      .join("");
+    const separators = dayMarks
+      .map((i) => `<line x1="${i * colW}" y1="0" x2="${i * colW}" y2="${chartH}" stroke="rgba(255,255,255,0.25)" stroke-dasharray="3 4" />`)
+      .join("");
+
+    const prevScroll = el.hourlyStrip.scrollLeft;
+    el.hourlyStrip.innerHTML = `
+      <div class="hourly-inner" style="width:${width}px">
+        <div class="hcols" style="grid-template-columns: repeat(${n}, ${colW}px)">${tops}</div>
+        <svg class="hourly-line" width="${width}" height="${chartH}" viewBox="0 0 ${width} ${chartH}" role="img" aria-label="${escapeHtml(
+      metricMeta.subtitle
+    )}">
+          <defs>
+            <linearGradient id="hourlyAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${metricMeta.areaTop}" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="${metricMeta.areaBottom}" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="${colW}" height="${chartH}" fill="rgba(255,255,255,0.12)" />
+          ${separators}
+          <path d="${areaPath}" fill="url(#hourlyAreaGrad)" />
+          <path d="${linePath}" fill="none" stroke="${metricMeta.color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          ${valueLabels}
+        </svg>
+        <div class="hcols" style="grid-template-columns: repeat(${n}, ${colW}px)">${bottoms}</div>
+      </div>`;
+    el.hourlyStrip.scrollLeft = prevScroll;
   }
 
   function renderWeatherMap() {

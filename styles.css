@@ -1676,3 +1676,32 @@ html { scroll-behavior: smooth; }
 .day-night { display: flex; justify-content: center; }
 .day-night.past { opacity: 0.55; }
 .daily-legend { margin-top: 4px; font-size: 0.7rem; color: var(--text-muted); }
+
+/* Por horas abierto, sin recuadro, con muchas horas a la vista */
+.hourly-section.hourly-open {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 8px 6px 4px;
+  text-shadow: 0 2px 14px rgba(2, 6, 23, 0.6);
+}
+.hourly-scroll {
+  overflow-x: auto;
+  margin: 10px -6px 0;
+  padding: 0 6px 8px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.hourly-inner { position: relative; }
+.hcols { display: grid; }
+.hcol { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; }
+.hcol.now { background: rgba(255, 255, 255, 0.12); border-radius: 12px 12px 0 0; }
+.hcols + .hourly-line + .hcols .hcol.now { border-radius: 0 0 12px 12px; }
+.hcol-time { font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+.hcol.now .hcol-time, .hcol.newday .hcol-time { color: #fff; font-weight: 800; text-transform: capitalize; }
+.hcol-icon { display: flex; height: 28px; align-items: center; }
+.hcol-sub { font-size: 0.72rem; font-weight: 600; color: #7dd3fc; white-space: nowrap; }
+.hcol-feels { font-size: 0.66rem; color: var(--text-muted); white-space: nowrap; }
+.hourly-line { display: block; overflow: visible; }

@@ -1615,6 +1615,60 @@
     renderFavoritesDuel();
   }
 
+  /* Antes del aviso de Safari, una tarjeta propia que explica para qué es */
+  const GEO_OK_KEY = "weather_app_geo_ok";
+  async function geoPermission() {
+    try {
+      if (navigator.permissions && navigator.permissions.query) {
+        return (await navigator.permissions.query({ name: "geolocation" })).state;
+      }
+    } catch (_e) {}
+    return "prompt";
+  }
+
+  function showGeoPrompt(denied) {
+    const box = document.getElementById("geoPrompt");
+    if (!box) return handleGeolocation();
+    document.getElementById("geoPromptTitle").textContent = denied
+      ? "La ubicación está bloqueada"
+      : "¿Miro el tiempo donde estás?";
+    document.getElementById("geoPromptText").textContent = denied
+      ? "Safari no deja a Gatiempo saber dónde estás. Puedes buscar tu ciudad arriba, o activarlo:"
+      : "Uso tu ubicación solo para saber en qué ciudad estás. No se guarda ni se envía a nadie.";
+    document.getElementById("geoPromptNote").textContent = denied
+      ? "En Safari, toca «aA» junto a la dirección › Ajustes del sitio web › Ubicación › Permitir."
+      : "Ahora Safari te pedirá permiso. Pulsa «Permitir».";
+    document.getElementById("geoPromptYes").textContent = denied ? "Probar otra vez" : "Usar mi ubicación";
+    box.hidden = false;
+    requestAnimationFrame(() => box.classList.add("open"));
+  }
+
+  function hideGeoPrompt() {
+    const box = document.getElementById("geoPrompt");
+    if (!box) return;
+    box.classList.remove("open");
+    setTimeout(() => { if (!box.classList.contains("open")) box.hidden = true; }, 220);
+  }
+
+  async function askGeolocation() {
+    const perm = await geoPermission();
+    if (perm === "granted" || localStorage.getItem(GEO_OK_KEY) === "1") return handleGeolocation();
+    showGeoPrompt(perm === "denied");
+  }
+
+  function bindGeoPrompt() {
+    const yes = document.getElementById("geoPromptYes");
+    if (!yes) return;
+    yes.addEventListener("click", () => {
+      hideGeoPrompt();
+      handleGeolocation();
+    });
+    document.getElementById("geoPromptNo").addEventListener("click", hideGeoPrompt);
+    document.getElementById("geoPrompt").addEventListener("click", (e) => {
+      if (e.target.id === "geoPrompt") hideGeoPrompt();
+    });
+  }
+
   function handleGeolocation() {
     if (!navigator.geolocation) {
       showToast("Tu navegador no soporta geolocalización.");
@@ -1625,6 +1679,7 @@
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const { latitude, longitude } = pos.coords;
+        try { localStorage.setItem(GEO_OK_KEY, "1"); } catch (_e) {}
         const city = state.demoMode
           ? {
               id: service.createCityId({ latitude, longitude }),
@@ -1641,7 +1696,9 @@
       },
       (err) => {
         if (err.code === 1) {
-          showToast("Permiso de ubicación denegado. Puedes buscar cualquier ciudad arriba.");
+          try { localStorage.removeItem(GEO_OK_KEY); } catch (_e) {}
+          showToast("");
+          showGeoPrompt(true);
         } else {
           showToast("No se pudo determinar tu ubicación ahora mismo.");
         }
@@ -1716,7 +1773,8 @@
       }
     });
 
-    el.geoLocationBtn.addEventListener("click", handleGeolocation);
+    el.geoLocationBtn.addEventListener("click", askGeolocation);
+    bindGeoPrompt();
 
     el.unitToggleBtn.addEventListener("click", () => {
       state.unit = state.unit === "C" ? "F" : "C";

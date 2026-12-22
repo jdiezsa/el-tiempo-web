@@ -382,6 +382,20 @@
   </div>
 
   <!-- Menú lateral de ajustes -->
+    <!-- Aviso propio antes del permiso de ubicación de Safari -->
+    <div id="geoPrompt" class="geo-prompt" role="dialog" aria-modal="true" aria-labelledby="geoPromptTitle" hidden>
+      <div class="geo-card">
+        <div class="geo-cat" aria-hidden="true">🐾</div>
+        <h2 id="geoPromptTitle">¿Miro el tiempo donde estás?</h2>
+        <p id="geoPromptText">Uso tu ubicación solo para saber en qué ciudad estás. No se guarda ni se envía a nadie.</p>
+        <p id="geoPromptNote" class="geo-note">Ahora Safari te pedirá permiso. Pulsa «Permitir».</p>
+        <div class="geo-actions">
+          <button type="button" id="geoPromptNo" class="geo-btn ghost">Ahora no</button>
+          <button type="button" id="geoPromptYes" class="geo-btn main">Usar mi ubicación</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Pantalla «Ciudades» (se abre desde el menú de abajo) -->
     <div id="citiesSheet" class="cities-sheet" role="dialog" aria-modal="true" aria-labelledby="citiesTitle" hidden>
       <header class="cities-top">

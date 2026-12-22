@@ -37,37 +37,37 @@
 
   const HOURLY_METRIC_META = {
     temp: {
-      subtitle: "Evolución de temperatura (próximas 48 h)",
+      subtitle: "Temperatura (°C)",
       color: "#FBBF24",
       areaTop: "#FBBF24",
       areaBottom: "#38BDF8",
     },
     feels: {
-      subtitle: "Sensación térmica (próximas 48 h)",
+      subtitle: "Sensación (°C)",
       color: "#F472B6",
       areaTop: "#F472B6",
       areaBottom: "#38BDF8",
     },
     rain: {
-      subtitle: "Probabilidad de precipitación (próximas 48 h)",
+      subtitle: "Lluvia (%)",
       color: "#38BDF8",
       areaTop: "#38BDF8",
       areaBottom: "#1D4ED8",
     },
     wind: {
-      subtitle: "Velocidad del viento prevista (próximas 48 h)",
+      subtitle: "Viento (km/h)",
       color: "#34D399",
       areaTop: "#34D399",
       areaBottom: "#0284C7",
     },
     clouds: {
-      subtitle: "Porcentaje de nubosidad (próximas 48 h)",
+      subtitle: "Nubes (%)",
       color: "#CBD5E1",
       areaTop: "#CBD5E1",
       areaBottom: "#475569",
     },
     uv: {
-      subtitle: "Índice de radiación ultravioleta (próximas 48 h)",
+      subtitle: "Índice UV",
       color: "#F97316",
       areaTop: "#F97316",
       areaBottom: "#A855F7",
@@ -136,6 +136,10 @@
   }
 
   function cacheElements() {
+    el.citiesSheet = document.getElementById("citiesSheet");
+    el.citiesCloseBtn = document.getElementById("citiesCloseBtn");
+    el.citiesEditBtn = document.getElementById("citiesEditBtn");
+    el.citiesHistoryHead = document.getElementById("citiesHistoryHead");
     el.citiesSaved = document.getElementById("citiesSaved");
     el.citiesHistory = document.getElementById("citiesHistory");
     el.citiesHistoryClear = document.getElementById("citiesHistoryClear");
@@ -536,37 +540,121 @@
       .join("");
   }
 
-  /* ---------- Pestaña «Ciudades»: guardadas y consultadas ---------- */
-  function cityRow(city, kind) {
+  /* ---------- Pantalla «Ciudades»: guardadas y consultadas ---------- */
+  const cityLive = {}; // id -> { temp, code, isDay, max, min, offset }
+  let citiesEditing = false;
+
+  function cityLocalTime(offsetSec) {
+    if (typeof offsetSec !== "number") return "";
+    const d = new Date(Date.now() + offsetSec * 1000);
+    return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+  }
+
+  function cityCard(city, kind) {
+    const live = cityLive[city.id];
     const isActive = state.currentCity && city.id === state.currentCity.id;
     const saved = isCityFavorite(city);
-    const t = typeof city.lastTempC === "number" ? service.formatTemp(city.lastTempC, state.unit) : "";
-    const meta = formatCityMeta(city);
+    const meta = live ? codes.getWeatherMeta(live.code, live.isDay) : null;
+    const temp = live ? live.temp : city.lastTempC;
+    const tTxt = typeof temp === "number" ? service.formatTemp(temp, state.unit) : "--";
+    const sub = isActive ? "Ahora mismo" : live ? cityLocalTime(live.offset) : city.admin1 || city.country || "";
+    const mm =
+      live && typeof live.max === "number"
+        ? `Máx. ${service.formatTemp(live.max, state.unit)}  Mín. ${service.formatTemp(live.min, state.unit)}`
+        : "";
+    const theme = meta ? meta.theme.replace("theme-", "") : "clear-night";
     return `
-      <li class="city-row ${isActive ? "active" : ""}">
-        <button type="button" class="city-open" data-city-open="${escapeHtml(city.id)}" data-kind="${kind}">
-          <span class="city-name">${escapeHtml(city.name)}</span>
-          ${meta ? `<span class="city-meta">${escapeHtml(meta)}</span>` : ""}
+      <li class="city-card sky-${theme} ${isActive ? "active" : ""}">
+        <button type="button" class="city-card-open" data-city-open="${escapeHtml(city.id)}">
+          <span class="cc-top">
+            <span class="cc-name">${escapeHtml(city.name)}</span>
+            <span class="cc-temp">${escapeHtml(tTxt)}</span>
+          </span>
+          <span class="cc-sub">${escapeHtml(sub)}</span>
+          <span class="cc-bottom">
+            <span class="cc-cond">${meta ? escapeHtml(meta.label) : ""}</span>
+            <span class="cc-mm">${escapeHtml(mm)}</span>
+          </span>
         </button>
-        ${t ? `<span class="city-temp">${escapeHtml(t)}</span>` : ""}
         ${
-          kind === "history"
-            ? `<button type="button" class="city-act ${saved ? "on" : ""}" data-city-save="${escapeHtml(city.id)}" aria-label="${saved ? "Ya guardada" : "Guardar"} ${escapeHtml(city.name)}">${saved ? "★" : "☆"}</button>`
+          kind === "history" && !saved
+            ? `<button type="button" class="cc-save" data-city-save="${escapeHtml(city.id)}">☆ Guardar</button>`
             : ""
         }
-        <button type="button" class="city-act" data-city-del="${escapeHtml(city.id)}" data-kind="${kind}" aria-label="Quitar ${escapeHtml(city.name)}">&times;</button>
+        <button type="button" class="cc-del" data-city-del="${escapeHtml(city.id)}" data-kind="${kind}" aria-label="Quitar ${escapeHtml(city.name)}">&minus;</button>
       </li>`;
+  }
+
+  function historyOnly() {
+    return state.history.filter((c) => !isCityFavorite(c));
   }
 
   function renderCitiesTab() {
     if (!el.citiesSaved) return;
+    el.citiesSheet.classList.toggle("editing", citiesEditing);
+    el.citiesEditBtn.textContent = citiesEditing ? "OK" : "Editar";
     el.citiesSaved.innerHTML = state.favorites.length
-      ? state.favorites.map((c) => cityRow(c, "saved")).join("")
-      : '<li class="cities-empty">Busca una ciudad arriba para guardarla.</li>';
-    el.citiesHistory.innerHTML = state.history.length
-      ? state.history.map((c) => cityRow(c, "history")).join("")
-      : '<li class="cities-empty">Aquí salen las ciudades que vas mirando.</li>';
-    el.citiesHistoryClear.classList.toggle("hidden", !state.history.length);
+      ? state.favorites.map((c) => cityCard(c, "saved")).join("")
+      : '<li class="cities-empty">Busca una ciudad abajo para guardarla.</li>';
+    const hist = historyOnly();
+    el.citiesHistory.innerHTML = hist.map((c) => cityCard(c, "history")).join("");
+    el.citiesHistoryHead.classList.toggle("hidden", !hist.length);
+  }
+
+  let citiesLiveAt = 0;
+  async function refreshCitiesLive() {
+    const list = [...state.favorites, ...historyOnly()].slice(0, 30);
+    if (!list.length || state.demoMode) return;
+    if (Date.now() - citiesLiveAt < 5 * 60 * 1000 && list.every((c) => cityLive[c.id])) return;
+    const q = new URLSearchParams({
+      latitude: list.map((c) => Number(c.latitude).toFixed(4)).join(","),
+      longitude: list.map((c) => Number(c.longitude).toFixed(4)).join(","),
+      current: "temperature_2m,weather_code,is_day",
+      daily: "temperature_2m_max,temperature_2m_min",
+      timezone: "auto",
+      forecast_days: "1",
+    });
+    try {
+      const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
+      if (!res.ok) return;
+      let data = await res.json();
+      if (!Array.isArray(data)) data = [data];
+      data.forEach((d, i) => {
+        const c = list[i];
+        if (!c || !d || !d.current) return;
+        cityLive[c.id] = {
+          temp: d.current.temperature_2m,
+          code: d.current.weather_code,
+          isDay: Boolean(d.current.is_day),
+          max: d.daily ? d.daily.temperature_2m_max[0] : null,
+          min: d.daily ? d.daily.temperature_2m_min[0] : null,
+          offset: d.utc_offset_seconds,
+        };
+      });
+      citiesLiveAt = Date.now();
+      renderCitiesTab();
+    } catch (_e) {
+      // Sin red: se quedan las últimas temperaturas guardadas
+    }
+  }
+
+  function openCitiesSheet() {
+    citiesEditing = false;
+    renderCitiesTab();
+    el.citiesSheet.hidden = false;
+    document.documentElement.classList.add("cities-open");
+    requestAnimationFrame(() => el.citiesSheet.classList.add("open"));
+    refreshCitiesLive();
+  }
+
+  function closeCitiesSheet() {
+    el.citiesSheet.classList.remove("open");
+    document.documentElement.classList.remove("cities-open");
+    el.citiesSearchInput.value = "";
+    el.citiesSearchResults.classList.add("hidden");
+    setTimeout(() => {
+      if (!el.citiesSheet.classList.contains("open")) el.citiesSheet.hidden = true;
+    }, 260);
   }
 
   function rememberCity(city, tempC) {
@@ -604,6 +692,20 @@
   let citiesSearchResults = [];
   function bindCitiesTab() {
     if (!el.citiesSaved) return;
+    document.querySelectorAll('.tabbar [data-sheet="ciudades"]').forEach((t) =>
+      t.addEventListener("click", (e) => {
+        e.preventDefault();
+        openCitiesSheet();
+      })
+    );
+    el.citiesCloseBtn.addEventListener("click", closeCitiesSheet);
+    el.citiesEditBtn.addEventListener("click", () => {
+      citiesEditing = !citiesEditing;
+      renderCitiesTab();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !el.citiesSheet.hidden) closeCitiesSheet();
+    });
     el.citiesSearchInput.addEventListener("input", () => {
       const val = el.citiesSearchInput.value.trim();
       clearTimeout(citiesSearchTimer);
@@ -619,9 +721,9 @@
           ? results
               .map(
                 (c, i) => `<li><button type="button" class="city-result" data-result-idx="${i}">
-                  <span class="city-name">${escapeHtml(c.name)}</span>
-                  <span class="city-meta">${escapeHtml(formatCityMeta(c))}</span>
-                  <span class="city-add">+ Guardar</span></button></li>`
+                  <span class="cr-name">${escapeHtml(c.name)}</span>
+                  <span class="cr-meta">${escapeHtml(formatCityMeta(c))}</span>
+                  <span class="cr-add">+ Guardar</span></button></li>`
               )
               .join("")
           : '<li class="cities-empty">No encuentro esa ciudad.</li>';
@@ -637,6 +739,8 @@
       saveCityToFavorites(c);
       el.citiesSearchInput.value = "";
       el.citiesSearchResults.classList.add("hidden");
+      citiesLiveAt = 0;
+      refreshCitiesLive();
       showToast(`${c.name} guardada en tus ciudades.`);
     });
     const onList = (e) => {
@@ -658,9 +762,10 @@
         }
         return;
       }
-      if (open) {
+      if (open && !citiesEditing) {
         const c = pool.find((x) => x.id === open.dataset.cityOpen);
         if (c) {
+          closeCitiesSheet();
           loadCityWeather(c);
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -669,10 +774,51 @@
     el.citiesSaved.addEventListener("click", onList);
     el.citiesHistory.addEventListener("click", onList);
     el.citiesHistoryClear.addEventListener("click", () => {
-      state.history = [];
+      state.history = state.history.filter((c) => isCityFavorite(c));
       saveStorage(STORAGE_KEYS.history, state.history);
       renderCitiesTab();
     });
+  }
+
+  /* ---------- Deslizar en la cabecera de «Hoy» para cambiar de ciudad ---------- */
+  function bindCitySwipe() {
+    const zone = document.getElementById("ahora");
+    if (!zone) return;
+    let sx = 0, sy = 0, st = 0, track = false;
+    zone.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length !== 1) return (track = false);
+        const t = e.touches[0];
+        // Lejos de los bordes, para no pisar el gesto de «atrás» de Safari
+        track = t.clientX > 28 && t.clientX < window.innerWidth - 28;
+        sx = t.clientX; sy = t.clientY; st = Date.now();
+      },
+      { passive: true }
+    );
+    zone.addEventListener(
+      "touchend",
+      (e) => {
+        if (!track) return;
+        track = false;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - sx, dy = t.clientY - sy;
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - st > 800) return;
+        const list = state.favorites;
+        if (!list.length) return;
+        const i = list.findIndex((c) => c.id === state.currentCity.id);
+        let next;
+        if (i === -1) next = dx < 0 ? 0 : list.length - 1;
+        else next = (i + (dx < 0 ? 1 : -1) + list.length) % list.length;
+        if (list[next].id === state.currentCity.id) return;
+        zone.classList.remove("swipe-left", "swipe-right");
+        void zone.offsetWidth;
+        zone.classList.add(dx < 0 ? "swipe-left" : "swipe-right");
+        loadCityWeather(list[next]);
+      },
+      { passive: true }
+    );
+    zone.addEventListener("animationend", () => zone.classList.remove("swipe-left", "swipe-right"));
   }
 
   function updateFavoriteStar() {
@@ -1216,7 +1362,7 @@
 
   // Barra inferior: marca la sección visible
   function setupTabbar() {
-    const tabs = Array.from(document.querySelectorAll(".tabbar .tab"));
+    const tabs = Array.from(document.querySelectorAll(".tabbar .tab:not(.tab-sheet)"));
     if (!tabs.length || !("IntersectionObserver" in window)) return;
     const mark = (id) => tabs.forEach((t) => t.classList.toggle("active", t.dataset.tab === id));
     let lockUntil = 0; // tras tocar una pestaña, se queda marcada mientras se desplaza
@@ -1710,6 +1856,7 @@
     renderFavorites();
     bindEvents();
     bindCitiesTab();
+    bindCitySwipe();
     setupTabbar();
     registerServiceWorker();
     if ("ResizeObserver" in window && document.getElementById("ahora")) {

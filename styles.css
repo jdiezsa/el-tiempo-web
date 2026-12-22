@@ -2186,7 +2186,7 @@ body { background: #0d1424; }
 }
 
 /* Javi 22/12: fuera el recuadro de texto del gato. El texto sigue al tocar el gato.
-   Se deja como hueco invisible para que el gato no pise las etiquetas. */
+   El gato va a la derecha de las etiquetas, sin franja propia. */
 .cat-narration,
 .cat-narration:empty {
   display: block;
@@ -2194,6 +2194,6 @@ body { background: #0d1424; }
   height: 0;
   padding: 0;
   border: 0;
-  margin: 0 0 56px;
+  margin: 0;
   overflow: hidden;
 }

@@ -1,4 +1,4 @@
-const CACHE_NAME = "el-tiempo-pwa-v39";
+const CACHE_NAME = "el-tiempo-pwa-v40";
 const SETTINGS_CACHE = "gatiempo-ajustes";
 const APP_SHELL = [
   "./",

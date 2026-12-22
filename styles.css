@@ -2184,3 +2184,16 @@ body { background: #0d1424; }
   -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(var(--sky-h, 720px) - 160px), transparent var(--sky-h, 720px));
   mask-image: linear-gradient(180deg, #000 0, #000 calc(var(--sky-h, 720px) - 160px), transparent var(--sky-h, 720px));
 }
+
+/* Javi 22/12: fuera el recuadro de texto del gato. El texto sigue al tocar el gato.
+   Se deja como hueco invisible para que el gato no pise las etiquetas. */
+.cat-narration,
+.cat-narration:empty {
+  display: block;
+  visibility: hidden;
+  height: 0;
+  padding: 0;
+  border: 0;
+  margin: 0 0 56px;
+  overflow: hidden;
+}

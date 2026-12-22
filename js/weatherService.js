@@ -14,6 +14,17 @@
       code: 1,
     },
     {
+      id: "demo-tenerife",
+      name: "Santa Cruz de Tenerife",
+      admin1: "Canarias",
+      country: "España",
+      latitude: 28.4636,
+      longitude: -16.2518,
+      timezone: "Atlantic/Canary",
+      baseTemp: 21,
+      code: 1,
+    },
+    {
       id: "demo-barcelona",
       name: "Barcelona",
       admin1: "Cataluña",

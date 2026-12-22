@@ -24,22 +24,13 @@
       timezone: "Europe/Madrid",
     },
     {
-      id: "41.387_2.169",
-      name: "Barcelona",
-      admin1: "Cataluña",
+      id: "28.464_-16.252",
+      name: "Santa Cruz de Tenerife",
+      admin1: "Canarias",
       country: "España",
-      latitude: 41.3874,
-      longitude: 2.1686,
-      timezone: "Europe/Madrid",
-    },
-    {
-      id: "19.433_-99.133",
-      name: "Ciudad de México",
-      admin1: "CDMX",
-      country: "México",
-      latitude: 19.4326,
-      longitude: -99.1332,
-      timezone: "America/Mexico_City",
+      latitude: 28.4636,
+      longitude: -16.2518,
+      timezone: "Atlantic/Canary",
     },
   ];
 
@@ -96,6 +87,20 @@
     activeSearchIndex: -1,
     isLoading: false,
   };
+
+  // 22/12: Javi cambia las ciudades fijas. Fuera Barcelona y Ciudad de México
+  // (las que venían por defecto) y entra Santa Cruz de Tenerife. Solo una vez.
+  (function migrateFavorites() {
+    const FLAG = "weather_app_fav_migr_tenerife";
+    if (localStorage.getItem(FLAG)) return;
+    const drop = ["41.387_2.169", "19.433_-99.133"];
+    let favs = Array.isArray(state.favorites) ? state.favorites : [];
+    favs = favs.filter((c) => c && !drop.includes(c.id) && c.name !== "Barcelona" && c.name !== "Ciudad de México");
+    if (!favs.some((c) => c.name === "Santa Cruz de Tenerife")) favs.push(DEFAULT_FAVORITES[1]);
+    state.favorites = favs;
+    saveStorage(STORAGE_KEYS.favorites, favs);
+    localStorage.setItem(FLAG, "1");
+  })();
 
   const el = {};
 

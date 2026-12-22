@@ -220,12 +220,27 @@
       return list[Math.floor(Math.random() * list.length)];
     }
 
+    function hideBubble() {
+      clearTimeout(bubbleTimer);
+      bubble.classList.remove("show");
+    }
+
+    // Toque fuera del gato: se cierra el bocadillo
+    document.addEventListener("click", (e) => {
+      if (bubble.classList.contains("show") && !button.contains(e.target)) hideBubble();
+    });
+
     button.addEventListener("click", () => {
+      // Segundo toque con el bocadillo abierto: se cierra
+      if (bubble.classList.contains("show")) {
+        hideBubble();
+        return;
+      }
       bubble.textContent = phrase();
       bubble.classList.toggle("right", x > track.clientWidth / 2);
       bubble.classList.add("show");
       clearTimeout(bubbleTimer);
-      bubbleTimer = setTimeout(() => bubble.classList.remove("show"), bubble.textContent.length > 60 ? 6000 : 2800);
+      bubbleTimer = setTimeout(hideBubble, bubble.textContent.length > 60 ? 8000 : 4000);
       if (!reduceMotion) {
         jumper.classList.remove("jump");
         void jumper.offsetWidth;

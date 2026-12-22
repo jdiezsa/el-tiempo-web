@@ -2197,3 +2197,6 @@ body { background: #0d1424; }
   margin: 0;
   overflow: hidden;
 }
+
+/* 22/12: sin botón Demo */
+#demoModeBtn[hidden] { display: none !important; }

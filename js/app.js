@@ -77,7 +77,8 @@
     unit: loadStorage(STORAGE_KEYS.unit, "C"),
     favorites: loadStorage(STORAGE_KEYS.favorites, DEFAULT_FAVORITES),
     currentCity: loadStorage(STORAGE_KEYS.lastCity, DEFAULT_FAVORITES[0]),
-    demoMode: loadStorage(STORAGE_KEYS.demoMode, false),
+    // 22/12: sin botón Demo en la app publicada. Siempre datos reales.
+    demoMode: false,
     hourlyMetric: loadStorage(STORAGE_KEYS.hourlyMetric, "temp"),
     weather: null,
     airQuality: null,
@@ -103,6 +104,7 @@
   })();
 
   const el = {};
+  let lastLive = null;
 
   function loadStorage(key, fallback) {
     try {
@@ -1219,16 +1221,26 @@
         service.fetchWeather(state.currentCity, state.demoMode),
         service.fetchAirQuality(state.currentCity, state.demoMode),
       ]);
-      state.weather = weather;
-      state.airQuality = airQuality;
-
       const nowStr = new Date().toLocaleTimeString("es-ES", {
         hour: "2-digit",
         minute: "2-digit",
       });
 
-      el.lastUpdatedLabel.textContent =
-        weather.source === "demo" ? `Modo simulado · ${nowStr}` : `En tiempo real · ${nowStr}`;
+      // Si Open-Meteo no responde, no enseñamos datos inventados como si fueran reales.
+      // Se quedan los últimos datos reales de esa ciudad, con su hora.
+      if (weather.source === "demo" && lastLive && lastLive.cityId === state.currentCity.id) {
+        showToast(`Sin conexión. Datos de las ${lastLive.time}.`);
+        return;
+      }
+      state.weather = weather;
+      state.airQuality = airQuality;
+      if (weather.source === "live") {
+        lastLive = { cityId: state.currentCity.id, time: nowStr };
+        el.lastUpdatedLabel.textContent = `En tiempo real · ${nowStr}`;
+      } else {
+        el.lastUpdatedLabel.textContent = `Sin conexión · datos de ejemplo · ${nowStr}`;
+        showToast("Sin conexión con el servicio del tiempo. Prueba a recargar.");
+      }
 
       renderAll();
       updateRainSoon(state.currentCity);

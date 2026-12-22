@@ -3,7 +3,7 @@
   "short_name": "Gatiempo",
   "description": "El gato te cuenta el día. Previsión por horas y a 16 días, avisos de AEMET, escapadas de finde y tu diario del tiempo.",
   "lang": "es",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",

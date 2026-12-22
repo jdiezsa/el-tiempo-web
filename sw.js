@@ -1,8 +1,7 @@
-const CACHE_NAME = "el-tiempo-pwa-v43";
+const CACHE_NAME = "el-tiempo-pwa-v44";
 const SETTINGS_CACHE = "gatiempo-ajustes";
 const APP_SHELL = [
   "./",
-  "./index.html",
   "./styles.css",
   "./manifest.webmanifest",
   "./js/weatherCodes.js",
@@ -24,9 +23,31 @@ const APP_SHELL = [
   "./backgrounds/fog.jpg"
 ];
 
+// Cloudflare redirige /index.html a /. Safari no acepta, en una navegación, una
+// respuesta del service worker que venga de una redirección. Por eso nunca
+// guardamos ni servimos respuestas redirigidas: las copiamos limpias.
+async function cleanResponse(response) {
+  if (!response || !response.redirected) return response;
+  const body = await response.blob();
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        APP_SHELL.map((url) =>
+          fetch(url, { cache: "reload" })
+            .then(cleanResponse)
+            .then((res) => (res && res.ok ? cache.put(url, res) : null))
+            .catch(() => null)
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -57,10 +78,33 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Archivos propios de la app: caché primero y actualización en segundo plano
+  // Abrir la app (navegación): red primero; sin red, la página guardada.
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then(cleanResponse)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put("./", copy));
+          }
+          return response;
+        })
+        .catch(() =>
+          caches
+            .match("./")
+            .then(cleanResponse)
+            .then((cached) => cached || Response.error())
+        )
+    );
+    return;
+  }
+
+  // Resto de archivos propios: caché primero y actualización en segundo plano
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.match(request).then((cachedRaw) => cleanResponse(cachedRaw)).then((cached) => {
       const networkFetch = fetch(request)
+        .then(cleanResponse)
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
@@ -116,7 +160,7 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil(
     self.clients.matchAll({ type: "window" }).then((list) =>
-      list.length ? list[0].focus() : self.clients.openWindow("./index.html")
+      list.length ? list[0].focus() : self.clients.openWindow("./")
     )
   );
 });

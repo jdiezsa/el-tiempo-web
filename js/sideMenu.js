@@ -381,6 +381,7 @@
       document.dispatchEvent(new CustomEvent("gatiempo:prefs"));
     });
 
+    if ($("sideDiaryLink")) $("sideDiaryLink").addEventListener("click", () => close());
     $("sideAboutBtn").addEventListener("click", () => {
       const about = $("sideAbout");
       const show = about.classList.toggle("hidden") === false;

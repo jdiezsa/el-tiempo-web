@@ -11,6 +11,7 @@
     lastCity: "weather_app_last_city",
     demoMode: "weather_app_demo_mode",
     hourlyMetric: "weather_app_hourly_metric",
+    history: "weather_app_history",
   };
 
   const DEFAULT_FAVORITES = [
@@ -79,6 +80,7 @@
     currentCity: loadStorage(STORAGE_KEYS.lastCity, DEFAULT_FAVORITES[0]),
     // 22/12: sin botón Demo en la app publicada. Siempre datos reales.
     demoMode: false,
+    history: loadStorage("weather_app_history", []),
     hourlyMetric: loadStorage(STORAGE_KEYS.hourlyMetric, "temp"),
     weather: null,
     airQuality: null,
@@ -134,6 +136,11 @@
   }
 
   function cacheElements() {
+    el.citiesSaved = document.getElementById("citiesSaved");
+    el.citiesHistory = document.getElementById("citiesHistory");
+    el.citiesHistoryClear = document.getElementById("citiesHistoryClear");
+    el.citiesSearchInput = document.getElementById("citiesSearchInput");
+    el.citiesSearchResults = document.getElementById("citiesSearchResults");
     el.body = document.body;
     el.lastUpdatedLabel = document.getElementById("lastUpdatedLabel");
     el.searchInput = document.getElementById("citySearchInput");
@@ -504,6 +511,7 @@
   }
 
   function renderFavorites() {
+    renderCitiesTab();
     if (!state.favorites.length) {
       el.favoritesList.innerHTML =
         '<span class="brand-subtitle">Pulsa ★ junto al nombre de la ciudad para guardarla aquí.</span>';
@@ -526,6 +534,145 @@
         `;
       })
       .join("");
+  }
+
+  /* ---------- Pestaña «Ciudades»: guardadas y consultadas ---------- */
+  function cityRow(city, kind) {
+    const isActive = state.currentCity && city.id === state.currentCity.id;
+    const saved = isCityFavorite(city);
+    const t = typeof city.lastTempC === "number" ? service.formatTemp(city.lastTempC, state.unit) : "";
+    const meta = formatCityMeta(city);
+    return `
+      <li class="city-row ${isActive ? "active" : ""}">
+        <button type="button" class="city-open" data-city-open="${escapeHtml(city.id)}" data-kind="${kind}">
+          <span class="city-name">${escapeHtml(city.name)}</span>
+          ${meta ? `<span class="city-meta">${escapeHtml(meta)}</span>` : ""}
+        </button>
+        ${t ? `<span class="city-temp">${escapeHtml(t)}</span>` : ""}
+        ${
+          kind === "history"
+            ? `<button type="button" class="city-act ${saved ? "on" : ""}" data-city-save="${escapeHtml(city.id)}" aria-label="${saved ? "Ya guardada" : "Guardar"} ${escapeHtml(city.name)}">${saved ? "★" : "☆"}</button>`
+            : ""
+        }
+        <button type="button" class="city-act" data-city-del="${escapeHtml(city.id)}" data-kind="${kind}" aria-label="Quitar ${escapeHtml(city.name)}">&times;</button>
+      </li>`;
+  }
+
+  function renderCitiesTab() {
+    if (!el.citiesSaved) return;
+    el.citiesSaved.innerHTML = state.favorites.length
+      ? state.favorites.map((c) => cityRow(c, "saved")).join("")
+      : '<li class="cities-empty">Busca una ciudad arriba para guardarla.</li>';
+    el.citiesHistory.innerHTML = state.history.length
+      ? state.history.map((c) => cityRow(c, "history")).join("")
+      : '<li class="cities-empty">Aquí salen las ciudades que vas mirando.</li>';
+    el.citiesHistoryClear.classList.toggle("hidden", !state.history.length);
+  }
+
+  function rememberCity(city, tempC) {
+    const entry = { ...city, lastTempC: typeof tempC === "number" ? tempC : city.lastTempC, seenAt: Date.now() };
+    state.history = [entry, ...state.history.filter((c) => c.id !== city.id)].slice(0, 20);
+    saveStorage(STORAGE_KEYS.history, state.history);
+    let favChanged = false;
+    state.favorites = state.favorites.map((f) => {
+      if (f.id !== city.id || typeof tempC !== "number") return f;
+      favChanged = true;
+      return { ...f, lastTempC: tempC };
+    });
+    if (favChanged) saveStorage(STORAGE_KEYS.favorites, state.favorites);
+    renderCitiesTab();
+  }
+
+  function saveCityToFavorites(city) {
+    if (isCityFavorite(city)) return;
+    state.favorites = [...state.favorites, city].slice(0, 12);
+    saveStorage(STORAGE_KEYS.favorites, state.favorites);
+    updateFavoriteStar();
+    renderFavorites();
+    renderFavoritesDuel();
+  }
+
+  function removeCityFavorite(id) {
+    state.favorites = state.favorites.filter((f) => f.id !== id);
+    saveStorage(STORAGE_KEYS.favorites, state.favorites);
+    updateFavoriteStar();
+    renderFavorites();
+    renderFavoritesDuel();
+  }
+
+  let citiesSearchTimer = null;
+  let citiesSearchResults = [];
+  function bindCitiesTab() {
+    if (!el.citiesSaved) return;
+    el.citiesSearchInput.addEventListener("input", () => {
+      const val = el.citiesSearchInput.value.trim();
+      clearTimeout(citiesSearchTimer);
+      if (val.length < 2) {
+        el.citiesSearchResults.classList.add("hidden");
+        return;
+      }
+      citiesSearchTimer = setTimeout(async () => {
+        const results = await service.searchCities(val, state.demoMode);
+        if (el.citiesSearchInput.value.trim() !== val) return;
+        citiesSearchResults = results;
+        el.citiesSearchResults.innerHTML = results.length
+          ? results
+              .map(
+                (c, i) => `<li><button type="button" class="city-result" data-result-idx="${i}">
+                  <span class="city-name">${escapeHtml(c.name)}</span>
+                  <span class="city-meta">${escapeHtml(formatCityMeta(c))}</span>
+                  <span class="city-add">+ Guardar</span></button></li>`
+              )
+              .join("")
+          : '<li class="cities-empty">No encuentro esa ciudad.</li>';
+        el.citiesSearchResults.classList.remove("hidden");
+      }, 300);
+    });
+    el.citiesSearchResults.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-result-idx]");
+      if (!b) return;
+      const city = citiesSearchResults[Number(b.dataset.resultIdx)];
+      if (!city) return;
+      const c = { ...city, id: city.id || service.createCityId(city) };
+      saveCityToFavorites(c);
+      el.citiesSearchInput.value = "";
+      el.citiesSearchResults.classList.add("hidden");
+      showToast(`${c.name} guardada en tus ciudades.`);
+    });
+    const onList = (e) => {
+      const open = e.target.closest("[data-city-open]");
+      const save = e.target.closest("[data-city-save]");
+      const del = e.target.closest("[data-city-del]");
+      const pool = [...state.favorites, ...state.history];
+      if (save) {
+        const c = pool.find((x) => x.id === save.dataset.citySave);
+        if (c) saveCityToFavorites(c);
+        return;
+      }
+      if (del) {
+        if (del.dataset.kind === "saved") removeCityFavorite(del.dataset.cityDel);
+        else {
+          state.history = state.history.filter((c) => c.id !== del.dataset.cityDel);
+          saveStorage(STORAGE_KEYS.history, state.history);
+          renderCitiesTab();
+        }
+        return;
+      }
+      if (open) {
+        const c = pool.find((x) => x.id === open.dataset.cityOpen);
+        if (c) {
+          loadCityWeather(c);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }
+    };
+    el.citiesSaved.addEventListener("click", onList);
+    el.citiesHistory.addEventListener("click", onList);
+    el.citiesHistoryClear.addEventListener("click", () => {
+      state.history = [];
+      saveStorage(STORAGE_KEYS.history, state.history);
+      renderCitiesTab();
+    });
   }
 
   function updateFavoriteStar() {
@@ -1236,6 +1383,7 @@
       state.airQuality = airQuality;
       if (weather.source === "live") {
         lastLive = { cityId: state.currentCity.id, time: nowStr };
+        rememberCity(state.currentCity, weather.current && weather.current.temperature_2m);
         el.lastUpdatedLabel.textContent = `En tiempo real · ${nowStr}`;
       } else {
         el.lastUpdatedLabel.textContent = `Sin conexión · datos de ejemplo · ${nowStr}`;
@@ -1446,7 +1594,12 @@
         } else {
           const theme = el.body.className || "theme-clear-day";
           const wind = state.weather ? state.weather.current.wind_speed_10m : 10;
-          audio.start(theme, wind);
+          const ok = audio.start(theme, wind);
+          showToast(
+            ok
+              ? `🔊 Sonando: ${audio.getState().label}. Si no oyes nada, sube el volumen.`
+              : "Este navegador no permite el sonido ambiente."
+          );
         }
         syncTopbarControls();
       });
@@ -1556,6 +1709,7 @@
     syncTopbarControls();
     renderFavorites();
     bindEvents();
+    bindCitiesTab();
     setupTabbar();
     registerServiceWorker();
     if ("ResizeObserver" in window && document.getElementById("ahora")) {

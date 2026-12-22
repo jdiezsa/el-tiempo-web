@@ -1597,7 +1597,7 @@
           const ok = audio.start(theme, wind);
           showToast(
             ok
-              ? `🔊 Sonando: ${audio.getState().label}. Si no oyes nada, sube el volumen.`
+              ? `🔊 Sonando: ${audio.getState().label}. Si no suena, quita el modo silencio y sube el volumen.`
               : "Este navegador no permite el sonido ambiente."
           );
         }
